@@ -1,63 +1,69 @@
-# TraceX GUI - original blue/white WPF app
-# Recommended launcher starts this script in STA mode.
-$ErrorActionPreference = 'Stop'
-if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
-    Write-Host "TraceX needs STA. Start with: powershell.exe -STA -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    Read-Host "Press Enter to close"
-    exit
-}
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+# TraceX - original blue/white WPF UI
+# Safe interface prototype: no remote script execution, downloads, or Defender changes.
 
-[xml]$xaml = @'
+Add-Type -AssemblyName PresentationFramework
+Add-Type -AssemblyName PresentationCore
+Add-Type -AssemblyName WindowsBase
+
+[xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="TraceX" Width="1040" Height="680" MinWidth="850" MinHeight="560"
-        WindowStartupLocation="CenterScreen" Background="#081323" Foreground="#F3F8FF"
-        FontFamily="Segoe UI" WindowStyle="SingleBorderWindow">
+        Title="TraceX" Height="650" Width="1000"
+        WindowStartupLocation="CenterScreen"
+        Background="#080F1D" Foreground="#F3F8FF"
+        FontFamily="Segoe UI" ResizeMode="CanResize">
   <Window.Resources>
     <Style x:Key="NavButton" TargetType="Button">
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Foreground" Value="#BFD2E8"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Padding" Value="15,12"/>
+      <Setter Property="Background" Value="#13243B"/>
+      <Setter Property="Foreground" Value="#DCEBFF"/>
+      <Setter Property="BorderBrush" Value="#213D60"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="16,12"/>
+      <Setter Property="Margin" Value="0,5,0,5"/>
       <Setter Property="HorizontalContentAlignment" Value="Left"/>
-      <Setter Property="FontSize" Value="14"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="navBg" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-              <ContentPresenter/>
+            <Border x:Name="bd" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="10">
+              <ContentPresenter Margin="{TemplateBinding Padding}"
+                               HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="navBg" Property="Background" Value="#1B3555"/>
-                <Setter Property="Foreground" Value="White"/>
+                <Setter TargetName="bd" Property="Background" Value="#1B3B63"/>
+                <Setter TargetName="bd" Property="BorderBrush" Value="#55B9FF"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="bd" Property="Opacity" Value="0.75"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
-    <Style x:Key="BlueButton" TargetType="Button">
-      <Setter Property="Background" Value="#2387F5"/>
+    <Style x:Key="ActionButton" TargetType="Button">
+      <Setter Property="Background" Value="#1677D2"/>
       <Setter Property="Foreground" Value="White"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="14,9"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="btnBg" Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Margin="{TemplateBinding Padding}"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="btnBg" Property="Background" Value="#4AA0FF"/>
+                <Setter TargetName="b" Property="Background" Value="#35A5FF"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="btnBg" Property="Opacity" Value="0.75"/>
+                <Setter TargetName="b" Property="Opacity" Value="0.7"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -65,196 +71,159 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
       </Setter>
     </Style>
   </Window.Resources>
+
   <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="225"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-    <Border Grid.Column="0" Background="#0C1A2C" BorderBrush="#1B2C44" BorderThickness="0,0,1,0">
-      <DockPanel Margin="16">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="235"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- Sidebar -->
+    <Border Grid.Column="0" Background="#0D192B" BorderBrush="#1B3452" BorderThickness="0,0,1,0">
+      <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Top">
-          <StackPanel Orientation="Horizontal" Margin="4,12,0,28">
-            <Border Width="40" Height="40" CornerRadius="10" Background="#2387F5">
-              <TextBlock Text="TX" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-              <TextBlock Text="TraceX" FontSize="23" FontWeight="Bold"/>
-              <TextBlock Text="BLUE / WHITE" FontSize="10" Foreground="#78A8D8"/>
-            </StackPanel>
-          </StackPanel>
-          <TextBlock Text="MENU" FontSize="10" FontWeight="Bold" Foreground="#6687AC" Margin="8,0,0,8"/>
-          <Button x:Name="NavDashboard" Style="{StaticResource NavButton}" Content="Dashboard" Background="#17365B" Foreground="White"/>
-          <Button x:Name="NavTools" Style="{StaticResource NavButton}" Content="Tools"/>
-          <Button x:Name="NavActivity" Style="{StaticResource NavButton}" Content="Activity"/>
-          <Button x:Name="NavSettings" Style="{StaticResource NavButton}" Content="Settings"/>
+          <TextBlock Text="TraceX" FontSize="29" FontWeight="Bold" Foreground="#65BEFF"/>
+          <TextBlock Text="SYSTEM TOOLKIT" FontSize="10" CharacterSpacing="2"
+                     Foreground="#7898BB" Margin="2,2,0,26"/>
+          <Button x:Name="DashboardNav" Content="◈   Dashboard" Style="{StaticResource NavButton}"/>
+          <Button x:Name="ToolsNav" Content="▦   Tools" Style="{StaticResource NavButton}"/>
+          <Button x:Name="SettingsNav" Content="⚙   Settings" Style="{StaticResource NavButton}"/>
+          <Button x:Name="AboutNav" Content="ⓘ   About TraceX" Style="{StaticResource NavButton}"/>
         </StackPanel>
         <Border DockPanel.Dock="Bottom" Background="#12243A" CornerRadius="9" Padding="12">
           <StackPanel>
-            <TextBlock Text="TRACEX LOCAL" FontSize="10" FontWeight="Bold" Foreground="#78B9F7"/>
-            <TextBlock Text="Independent desktop UI" FontSize="11" Margin="0,5,0,0" Foreground="#C5D8EF"/>
+            <TextBlock Text="TRACE X / LOCAL" Foreground="#65BEFF" FontSize="10" FontWeight="Bold"/>
+            <TextBlock Text="Interface preview" Foreground="#8DA9C8" FontSize="11" Margin="0,4,0,0"/>
           </StackPanel>
         </Border>
       </DockPanel>
     </Border>
-    <Grid Grid.Column="1" Margin="27,21,27,19">
-      <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="*"/><RowDefinition Height="27"/></Grid.RowDefinitions>
-      <TextBlock x:Name="PageTitle" Text="Dashboard" FontSize="26" FontWeight="Bold" VerticalAlignment="Center"/>
+
+    <!-- Main content -->
+    <Grid Grid.Column="1" Margin="30">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <StackPanel Grid.Row="0" Margin="0,0,0,24">
+        <TextBlock x:Name="PageTitle" Text="Dashboard" FontSize="28" FontWeight="SemiBold"/>
+        <TextBlock x:Name="PageSubtitle" Text="Welcome to your TraceX workspace."
+                   Foreground="#8DA9C8" Margin="0,6,0,0"/>
+      </StackPanel>
+
       <Grid Grid.Row="1">
-        <ScrollViewer x:Name="PageDashboard" VerticalScrollBarVisibility="Auto">
+        <Grid x:Name="DashboardPage">
           <StackPanel>
-            <Border Background="#122944" CornerRadius="15" Padding="24" Margin="0,6,0,17">
+            <Border Background="#10243B" BorderBrush="#23486D" BorderThickness="1"
+                    CornerRadius="14" Padding="24" Margin="0,0,0,16">
               <StackPanel>
-                <TextBlock Text="WELCOME TO TRACEX" FontSize="11" FontWeight="Bold" Foreground="#6BB9FF"/>
-                <TextBlock Text="Your own control center." FontSize="28" FontWeight="Bold" Margin="0,8,0,5"/>
-                <TextBlock Text="A fresh desktop interface in your own blue and white identity." Foreground="#AFC6E1" FontSize="14"/>
-                <Button x:Name="OpenTools" Content="Open tools" Style="{StaticResource BlueButton}" HorizontalAlignment="Left" Margin="0,17,0,0"/>
+                <TextBlock Text="TRACE X" Foreground="#65BEFF" FontSize="12" FontWeight="Bold"/>
+                <TextBlock Text="Your workspace. Your rules." FontSize="25" FontWeight="SemiBold"
+                           Margin="0,8,0,8"/>
+                <TextBlock Text="A clean, custom blue-and-white interface with smooth navigation."
+                           Foreground="#A8C0DC" TextWrapping="Wrap"/>
               </StackPanel>
             </Border>
-            <UniformGrid Columns="3">
-              <Border Background="#101F33" CornerRadius="10" Padding="15" Margin="0,0,9,0">
-                <StackPanel><TextBlock Text="STATUS" Foreground="#7695B9" FontSize="10"/><TextBlock Text="Ready" FontSize="22" FontWeight="SemiBold" Margin="0,7,0,0"/><TextBlock Text="App running" Foreground="#73BFFF" FontSize="11"/></StackPanel>
+            <UniformGrid Columns="2">
+              <Border Background="#102039" CornerRadius="12" Padding="18" Margin="0,0,10,10">
+                <StackPanel>
+                  <TextBlock Text="STATUS" Foreground="#7FA5CB" FontSize="10"/>
+                  <TextBlock Text="Ready" Foreground="#71D6B0" FontSize="22" Margin="0,6,0,0"/>
+                </StackPanel>
               </Border>
-              <Border Background="#101F33" CornerRadius="10" Padding="15" Margin="0,0,9,0">
-                <StackPanel><TextBlock Text="THEME" Foreground="#7695B9" FontSize="10"/><TextBlock Text="Ocean Blue" FontSize="19" FontWeight="SemiBold" Margin="0,7,0,0"/><TextBlock Text="Blue and white" Foreground="#73BFFF" FontSize="11"/></StackPanel>
-              </Border>
-              <Border Background="#101F33" CornerRadius="10" Padding="15">
-                <StackPanel><TextBlock Text="VERSION" Foreground="#7695B9" FontSize="10"/><TextBlock Text="1.0" FontSize="22" FontWeight="SemiBold" Margin="0,7,0,0"/><TextBlock Text="TraceX original" Foreground="#73BFFF" FontSize="11"/></StackPanel>
+              <Border Background="#102039" CornerRadius="12" Padding="18" Margin="0,0,0,10">
+                <StackPanel>
+                  <TextBlock Text="BUILD" Foreground="#7FA5CB" FontSize="10"/>
+                  <TextBlock Text="TraceX 1.0" FontSize="22" Margin="0,6,0,0"/>
+                </StackPanel>
               </Border>
             </UniformGrid>
+            <TextBlock Text="Quick action" FontSize="16" FontWeight="SemiBold" Margin="0,10,0,10"/>
+            <Button x:Name="SystemInfoButton" Content="Show basic system information"
+                    Style="{StaticResource ActionButton}" HorizontalAlignment="Left"/>
+            <TextBlock x:Name="StatusText" Text="" Foreground="#80BFFF" Margin="0,12,0,0"
+                       TextWrapping="Wrap"/>
           </StackPanel>
-        </ScrollViewer>
-        <ScrollViewer x:Name="PageTools" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-          <StackPanel>
-            <TextBlock Text="Choose a local tool" Foreground="#AFC6E1" Margin="0,0,0,15"/>
-            <Border Background="#101F33" CornerRadius="10" Padding="18" Margin="0,0,0,12">
-              <StackPanel><TextBlock Text="System information" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Read basic PC, Windows, CPU and memory information." Foreground="#94AECC" Margin="0,6,0,12"/><Button x:Name="BtnSystem" Content="View system info" Style="{StaticResource BlueButton}" HorizontalAlignment="Left"/></StackPanel>
-            </Border>
-            <Border Background="#101F33" CornerRadius="10" Padding="18" Margin="0,0,0,12">
-              <StackPanel><TextBlock Text="Network overview" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="View adapter status and local IP configuration." Foreground="#94AECC" Margin="0,6,0,12"/><Button x:Name="BtnNetwork" Content="View network" Style="{StaticResource BlueButton}" HorizontalAlignment="Left"/></StackPanel>
-            </Border>
-            <Border Background="#101F33" CornerRadius="10" Padding="18">
-              <StackPanel><TextBlock Text="Process viewer" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="See running processes and their memory use." Foreground="#94AECC" Margin="0,6,0,12"/><Button x:Name="BtnProcesses" Content="View processes" Style="{StaticResource BlueButton}" HorizontalAlignment="Left"/></StackPanel>
-            </Border>
-          </StackPanel>
-        </ScrollViewer>
-        <Grid x:Name="PageActivity" Visibility="Collapsed">
-          <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-          <ListBox x:Name="ActivityList" Background="#101F33" Foreground="#D9E8FA" BorderBrush="#263D5D" Padding="9"/>
-          <Button x:Name="ClearActivity" Grid.Row="1" Content="Clear activity" Style="{StaticResource BlueButton}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
         </Grid>
-        <ScrollViewer x:Name="PageSettings" Visibility="Collapsed">
-          <StackPanel>
-            <Border Background="#101F33" CornerRadius="10" Padding="18">
-              <StackPanel>
-                <TextBlock Text="Interface settings" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,14"/>
-                <CheckBox x:Name="CheckAnimation" Content="Enable smooth page transitions" IsChecked="True" Foreground="#D9E8FA" Margin="0,3,0,14"/>
-                <CheckBox x:Name="CheckCompact" Content="Use compact menu labels" IsChecked="False" Foreground="#D9E8FA" Margin="0,3,0,14"/>
-                <Button x:Name="ApplySettings" Content="Apply settings" Style="{StaticResource BlueButton}" HorizontalAlignment="Left"/>
-              </StackPanel>
-            </Border>
-            <Border Background="#101F33" CornerRadius="10" Padding="18" Margin="0,13,0,0">
-              <StackPanel><TextBlock Text="About TraceX" FontSize="17" FontWeight="SemiBold"/><TextBlock Text="Original local app interface. No remote payload is run by the UI." Foreground="#94AECC" Margin="0,8,0,0" TextWrapping="Wrap"/></StackPanel>
-            </Border>
-          </StackPanel>
-        </ScrollViewer>
+
+        <StackPanel x:Name="ToolsPage" Visibility="Collapsed">
+          <TextBlock Text="Local tools" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10"/>
+          <TextBlock Text="These buttons are safe UI examples. Add your own trusted, transparent local utilities here."
+                     Foreground="#A8C0DC" TextWrapping="Wrap" Margin="0,0,0,18"/>
+          <Button x:Name="OpenNotepadButton" Content="Open Notepad" Style="{StaticResource ActionButton}"
+                  HorizontalAlignment="Left" Margin="0,0,0,10"/>
+          <Button x:Name="OpenCalculatorButton" Content="Open Calculator" Style="{StaticResource ActionButton}"
+                  HorizontalAlignment="Left"/>
+        </StackPanel>
+
+        <StackPanel x:Name="SettingsPage" Visibility="Collapsed">
+          <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
+          <TextBlock Text="TraceX uses a custom navy, blue and white palette."
+                     Foreground="#A8C0DC" TextWrapping="Wrap"/>
+          <TextBlock Text="Animations: enabled • Sidebar navigation: enabled"
+                     Foreground="#65BEFF" Margin="0,12,0,0"/>
+        </StackPanel>
+
+        <StackPanel x:Name="AboutPage" Visibility="Collapsed">
+          <TextBlock Text="About TraceX" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
+          <TextBlock Text="TraceX is an original interface concept, not a rebrand of CheesySSTool."
+                     Foreground="#A8C0DC" TextWrapping="Wrap"/>
+          <TextBlock Text="Built with Windows PowerShell and WPF."
+                     Foreground="#65BEFF" Margin="0,12,0,0"/>
+        </StackPanel>
       </Grid>
-      <Grid Grid.Row="2">
-        <TextBlock Text="TRACEX  |  DESKTOP" FontSize="10" Foreground="#5F7D9F" VerticalAlignment="Center"/>
-        <TextBlock x:Name="StatusText" Text="Ready" FontSize="10" Foreground="#78B9F7" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-      </Grid>
+
+      <TextBlock Grid.Row="2" Text="TraceX • Blue / White Edition" Foreground="#557495"
+                 FontSize="11" HorizontalAlignment="Right" Margin="0,16,0,0"/>
     </Grid>
   </Grid>
 </Window>
-'@
+"@
 
-try {
-    $reader = New-Object System.Xml.XmlNodeReader $xaml
-    $window = [System.Windows.Markup.XamlReader]::Load($reader)
-} catch {
-    [System.Windows.MessageBox]::Show("TraceX UI failed to load:`n$($_.Exception.Message)", "TraceX error") | Out-Null
-    throw
+$reader = New-Object System.Xml.XmlNodeReader $xaml
+$window = [Windows.Markup.XamlReader]::Load($reader)
+
+$names = @(
+  'DashboardNav','ToolsNav','SettingsNav','AboutNav','DashboardPage',
+  'ToolsPage','SettingsPage','AboutPage','PageTitle','PageSubtitle',
+  'SystemInfoButton','StatusText','OpenNotepadButton','OpenCalculatorButton'
+)
+foreach ($name in $names) {
+  Set-Variable -Name $name -Value $window.FindName($name) -Scope Script
 }
 
-function C([string]$name) { $window.FindName($name) }
-$script:traceLog = New-Object System.Collections.ObjectModel.ObservableCollection[string]
-(C 'ActivityList').ItemsSource = $script:traceLog
+function Show-Page([string]$page, [string]$title, [string]$subtitle) {
+  $script:DashboardPage.Visibility = 'Collapsed'
+  $script:ToolsPage.Visibility = 'Collapsed'
+  $script:SettingsPage.Visibility = 'Collapsed'
+  $script:AboutPage.Visibility = 'Collapsed'
+  (Get-Variable -Name ($page + 'Page') -Scope Script).Value.Visibility = 'Visible'
+  $script:PageTitle.Text = $title
+  $script:PageSubtitle.Text = $subtitle
 
-function Log([string]$message) {
-    $script:traceLog.Add(("{0} - {1}" -f (Get-Date -Format "HH:mm:ss"), $message))
-    (C 'StatusText').Text = $message
+  # Soft fade-in animation on page change
+  $target = (Get-Variable -Name ($page + 'Page') -Scope Script).Value
+  $target.Opacity = 0
+  $animation = New-Object System.Windows.Media.Animation.DoubleAnimation
+  $animation.From = 0
+  $animation.To = 1
+  $animation.Duration = [TimeSpan]::FromMilliseconds(220)
+  $target.BeginAnimation([Windows.UIElement]::OpacityProperty, $animation)
 }
 
-function GoPage([string]$page) {
-    foreach ($n in @('PageDashboard','PageTools','PageActivity','PageSettings')) { (C $n).Visibility = 'Collapsed' }
-    switch ($page) {
-        'Dashboard' { (C 'PageDashboard').Visibility = 'Visible' }
-        'Tools' { (C 'PageTools').Visibility = 'Visible' }
-        'Activity' { (C 'PageActivity').Visibility = 'Visible' }
-        'Settings' { (C 'PageSettings').Visibility = 'Visible' }
-    }
-    (C 'PageTitle').Text = $page
-    Log "Opened $page"
-    if ((C 'CheckAnimation').IsChecked -eq $true) {
-        $fade = New-Object System.Windows.Media.Animation.DoubleAnimation
-        $fade.From = 0.65; $fade.To = 1.0
-        $fade.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(160))
-        $window.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fade)
-    }
-}
+$script:DashboardNav.Add_Click({ Show-Page 'Dashboard' 'Dashboard' 'Welcome to your TraceX workspace.' })
+$script:ToolsNav.Add_Click({ Show-Page 'Tools' 'Tools' 'Useful, local utilities.' })
+$script:SettingsNav.Add_Click({ Show-Page 'Settings' 'Settings' 'Customize your workspace.' })
+$script:AboutNav.Add_Click({ Show-Page 'About' 'About TraceX' 'The project behind the interface.' })
 
-foreach ($item in @(
-    @{Name='NavDashboard'; Page='Dashboard'},
-    @{Name='NavTools'; Page='Tools'},
-    @{Name='NavActivity'; Page='Activity'},
-    @{Name='NavSettings'; Page='Settings'},
-    @{Name='OpenTools'; Page='Tools'}
-)) {
-    $button = C $item.Name
-    $destination = $item.Page
-    $button.Add_Click({ GoPage $destination }.GetNewClosure())
-}
+$script:SystemInfoButton.Add_Click({
+  $os = Get-CimInstance Win32_OperatingSystem
+  $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+  $script:StatusText.Text = "Windows: $($os.Caption)`nComputer: $env:COMPUTERNAME`nCPU: $($cpu.Name)"
+})
 
-(C 'BtnSystem').Add_Click({
-    try {
-        $os = Get-CimInstance Win32_OperatingSystem
-        $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
-        $pc = Get-CimInstance Win32_ComputerSystem
-        $info = "PC: $env:COMPUTERNAME`nWindows: $($os.Caption) $($os.Version)`nCPU: $($cpu.Name)`nMemory: $([math]::Round($pc.TotalPhysicalMemory / 1GB, 1)) GB`nPowerShell: $($PSVersionTable.PSVersion)"
-    } catch { $info = "Unable to retrieve some system details.`n$($_.Exception.Message)" }
-    Log 'Viewed system information'
-    [System.Windows.MessageBox]::Show($info, 'TraceX - System information') | Out-Null
-})
-(C 'BtnNetwork').Add_Click({
-    try {
-        $net = Get-NetAdapter | Select-Object Name, Status, LinkSpeed | Format-Table -AutoSize | Out-String
-        $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -ne '127.0.0.1' } | Select-Object InterfaceAlias, IPAddress | Format-Table -AutoSize | Out-String)
-        $result = "$net`nIPv4 addresses:`n$ip"
-    } catch { $result = "Network details could not be read.`n$($_.Exception.Message)" }
-    Log 'Viewed network overview'
-    [System.Windows.MessageBox]::Show($result, 'TraceX - Network') | Out-Null
-})
-(C 'BtnProcesses').Add_Click({
-    $processes = Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 18 ProcessName, Id, @{Name='Memory MB';Expression={[math]::Round($_.WorkingSet64 / 1MB, 1)}} | Format-Table -AutoSize | Out-String
-    Log 'Viewed process list'
-    [System.Windows.MessageBox]::Show($processes, 'TraceX - Processes') | Out-Null
-})
-(C 'ClearActivity').Add_Click({ $script:traceLog.Clear(); Log 'Activity cleared' })
-(C 'ApplySettings').Add_Click({
-    if ((C 'CheckCompact').IsChecked -eq $true) {
-        (C 'NavDashboard').Content = 'Home'
-        (C 'NavTools').Content = 'Tools'
-        (C 'NavActivity').Content = 'Log'
-        (C 'NavSettings').Content = 'Config'
-    } else {
-        (C 'NavDashboard').Content = 'Dashboard'
-        (C 'NavTools').Content = 'Tools'
-        (C 'NavActivity').Content = 'Activity'
-        (C 'NavSettings').Content = 'Settings'
-    }
-    Log 'Settings applied'
-})
-$window.Add_ContentRendered({
-    $fadeIn = New-Object System.Windows.Media.Animation.DoubleAnimation
-    $fadeIn.From = 0.0; $fadeIn.To = 1.0
-    $fadeIn.Duration = [System.Windows.Duration]::new([TimeSpan]::FromMilliseconds(260))
-    $window.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fadeIn)
-})
-Log 'TraceX started'
-$null = $window.ShowDialog()
+$script:OpenNotepadButton.Add_Click({ Start-Process notepad.exe })
+$script:OpenCalculatorButton.Add_Click({ Start-Process calc.exe })
+
+[void]$window.ShowDialog()
