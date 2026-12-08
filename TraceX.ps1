@@ -1,334 +1,269 @@
-# TraceX - white/blue edition with animated X branding
-# Windows PowerShell 5.1. Uses WinForms (no XAML).
-# Downloads published EXE/ZIP release assets and launches local applications. It never runs remote PowerShell scripts.
-
+# TraceX - white/blue forensic utility launcher
+# Windows PowerShell 5.1+, Windows 10/11. No XAML; uses WinForms.
+# Downloads are obtained from the listed project/release URLs. Remote PS scripts are saved for review, never executed.
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 5) { throw 'TraceX requires Windows PowerShell 5.1 or newer.' }
-
-# WinForms needs an STA thread. If started from a non-STA host, relaunch this same PS1 in STA.
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
-    if ([string]::IsNullOrWhiteSpace($PSCommandPath)) {
-        throw 'Save TraceX.ps1 to disk, then run it with Windows PowerShell.'
+    if ($PSCommandPath) {
+        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-STA','-File',('"{0}"' -f $PSCommandPath))
+        exit
     }
-    $quotedScript = '"{0}"' -f $PSCommandPath
-    Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-STA','-File',$quotedScript)
-    exit
+    throw 'Start TraceX in an STA PowerShell window.'
 }
-
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-[System.Windows.Forms.Application]::EnableVisualStyles()
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$tools = @(
-    @{N='PrefetchView';C='Orbdiff';D='Parses Windows prefetch files';U='https://github.com/Orbdiff/PrefetchView/releases/latest'},
-    @{N='BAMReveal';C='Orbdiff';D='Parses BAM forensic artefacts';U='https://github.com/Orbdiff/BAMReveal/releases/latest'},
-    @{N='StringsParser';C='Orbdiff';D='Strings, YARA and signature scanner';U='https://github.com/Orbdiff/StringsParser/releases/latest'},
-    @{N='Fileless';C='Orbdiff';D='Reviews fileless activity artefacts';U='https://github.com/Orbdiff/Fileless/releases/latest'},
-    @{N='DPS-Analyzer';C='Orbdiff';D='Analyzes DPS data';U='https://github.com/Orbdiff/DPS-Analyzer/releases/latest'},
-    @{N='UserAssistView';C='Orbdiff';D='Parses UserAssist registry artefacts';U='https://github.com/Orbdiff/UserAssistView/releases/latest'},
-    @{N='JournalParser';C='Orbdiff';D='Parses NTFS USN journal entries';U='https://github.com/Orbdiff/JournalParser/releases/latest'},
-    @{N='InjGen';C='Orbdiff';D='Inspects Java instrumentation artefacts';U='https://github.com/Orbdiff/InjGen/releases/latest'},
-    @{N='USBDetector';C='Orbdiff';D='Reviews USB device history';U='https://github.com/Orbdiff/USBDetector/releases/latest'},
-    @{N='PFTrace';C='Orbdiff';D='Analyzes rundll32 and regsvr32 prefetch';U='https://github.com/Orbdiff/PFTrace/releases/latest'},
-    @{N='CheckDeletedUSN';C='Orbdiff';D='Compares USN timestamps with boot time';U='https://github.com/Orbdiff/CheckDeletedUSN/releases/latest'},
-    @{N='JARParser';C='Orbdiff';D='Parses JAR-related prefetch strings';U='https://github.com/Orbdiff/JARParser/releases/latest'},
-    @{N='MFT-HardLink';C='Orbdiff';D='Finds hard-link entries in the MFT';U='https://github.com/Orbdiff/MFT-HardLink/releases/latest'},
-    @{N='AmcacheParser (Orbdiff)';C='Orbdiff';D='Parses Amcache execution records';U='https://github.com/Orbdiff/AmcacheParser/releases/latest'},
-    @{N='BAM-parser';C='Spokwn';D='Parses BAM entries';U='https://github.com/spokwn/BAM-parser/releases/latest'},
-    @{N='PathsParser';C='Spokwn';D='Extracts and reviews executable paths';U='https://github.com/spokwn/PathsParser/releases/latest'},
-    @{N='JournalTrace';C='Spokwn';D='Reviews file activity in the USN journal';U='https://github.com/spokwn/JournalTrace/releases/latest'},
-    @{N='KernelLiveDumpTool';C='Spokwn';D='Kernel memory dump utility';U='https://github.com/spokwn/KernelLiveDumpTool/releases/latest'},
-    @{N='BamDeletedKeys';C='Spokwn';D='Finds deleted BAM registry keys';U='https://github.com/spokwn/BamDeletedKeys/releases/latest'},
-    @{N='Espouken Tool';C='Spokwn';D='Forensics toolkit project';U='https://github.com/spokwn/Tool/releases/latest'},
-    @{N='pcasvc-executed';C='Spokwn';D='Parses PCA service execution records';U='https://github.com/spokwn/pcasvc-executed/releases/latest'},
-    @{N='process-parser';C='Spokwn';D='Parses process execution artefacts';U='https://github.com/spokwn/process-parser/releases/latest'},
-    @{N='prefetch-parser';C='Spokwn';D='Parses Windows prefetch files';U='https://github.com/spokwn/prefetch-parser/releases/latest'},
-    @{N='ActivitiesCache';C='Spokwn';D='Parses ActivitiesCache history';U='https://github.com/spokwn/ActivitiesCache-execution/releases/latest'},
-    @{N='MeowDoomsdayFucker';C='Tonynoh';D='Reviews known Doomsday client artefacts';U='https://github.com/MeowTonynoh/MeowDoomsdayFucker/releases/latest'},
-    @{N='MeowResolver';C='Tonynoh';D='Resolves obfuscated binary strings';U='https://github.com/MeowTonynoh/MeowResolver/releases/latest'},
-    @{N='MeowNovowareFucker';C='Tonynoh';D='Reviews known Novoware artefacts';U='https://github.com/MeowTonynoh/MeowNovowareFucker/releases/latest'},
-    @{N='MeowImportsChecker';C='Tonynoh';D='Checks PE imports';U='https://github.com/MeowTonynoh/MeowImportsChecker/releases/latest'},
-    @{N='MeowClientsFucker';C='Tonynoh';D='Reviews known client artefacts';U='https://github.com/MeowTonynoh/MeowClientFucker/releases/latest'},
-    @{N='ComputerActivityView';C='Others';D='Timeline of computer activity events';U='https://www.nirsoft.net/utils/computer_activity_view.html'},
-    @{N='AmcacheParser';C='Others';D='Parses Amcache data';U='https://download.ericzimmermanstools.com/net/AmcacheParser.zip'},
-    @{N='SystemInformer';C='Others';D='Process and system inspector';U='https://www.systeminformer.com/'},
-    @{N='DIE-engine';C='Others';D='Detects file type, packer and compiler';U='https://github.com/horsicq/DIE-engine/releases'},
-    @{N='RegistryScanner';C='Others';D='Registry scanning utility';U='https://github.com/Inkenal/RegistryScanner/releases'},
-    @{N='VigilsTaskParser';C='Others';D='Parses scheduled tasks';U='https://github.com/Inkenal/TaskParser/releases'},
-    @{N='MarsPixelDumpAnalyzer';C='Others';D='Memory dump analysis project';U='https://github.com/zedoonvm1/MarsPixelDumpAnalyzer/releases'},
-    @{N='Storm Fuser Finder';C='Others';D='Fuser artefact review utility';U='https://github.com/Sorted1/StormSS-Fuser-Finder/releases'},
-    @{N='Recaf';C='Others';D='Java bytecode editor and decompiler';U='https://github.com/Col-E/Recaf/releases'},
-    @{N='MSC Event Viewer';C='Others';D='Event log viewer';U='https://github.com/piespeas/MSC-Event-Viewer/releases'},
-    @{N='Jarabel';C='Others';D='Locates and reviews JAR files';U='https://github.com/nay-cat/Jarabel/releases'},
-    @{N='Luyten';C='Others';D='Java decompiler GUI';U='https://github.com/deathmarine/Luyten/releases'},
-    @{N='VMAware';C='Others';D='Virtual machine detection library';U='https://github.com/NotRequiem/VMAware/releases'},
-    @{N='Velociraptor';C='Others';D='Endpoint DFIR and threat hunting';U='https://github.com/Velocidex/velociraptor/releases'},
-    @{N='NTFS Parser';C='Others';D='NTFS MFT, BitLocker and USN parser';U='https://github.com/thewhiteninja/ntfstool/releases'},
-    @{N='Hayabusa';C='Others';D='Forensics timeline generator';U='https://github.com/Yamato-Security/hayabusa/releases'},
-    @{N='Everything';C='Others';D='Fast filename search';U='https://www.voidtools.com/downloads/'},
-    @{N='HxD';C='Others';D='Hex editor';U='https://mh-nexus.de/en/hxd/'},
-    @{N='bstrings';C='Zimmerman';D='String search with regex and YARA';U='https://download.ericzimmermanstools.com/net/bstrings.zip'},
-    @{N='JLECmd';C='Zimmerman';D='Parses Jump List files';U='https://download.ericzimmermanstools.com/net/JLECmd.zip'},
-    @{N='JumpListExplorer';C='Zimmerman';D='Jump List explorer';U='https://download.ericzimmermanstools.com/net/JumpListExplorer.zip'},
-    @{N='MFTECmd';C='Zimmerman';D='Parses MFT and USN journal';U='https://download.ericzimmermanstools.com/net/MFTECmd.zip'},
-    @{N='PECmd';C='Zimmerman';D='Parses Windows prefetch files';U='https://download.ericzimmermanstools.com/net/PECmd.zip'},
-    @{N='RecentFileCacheParser';C='Zimmerman';D='Parses RecentFileCache data';U='https://download.ericzimmermanstools.com/net/RecentFileCacheParser.zip'},
-    @{N='RegistryExplorer';C='Zimmerman';D='Registry hive explorer';U='https://download.ericzimmermanstools.com/net/RegistryExplorer.zip'},
-    @{N='ShellBagsExplorer';C='Zimmerman';D='ShellBags explorer';U='https://download.ericzimmermanstools.com/net/ShellBagsExplorer.zip'},
-    @{N='SrumECmd';C='Zimmerman';D='Parses SRUM database';U='https://download.ericzimmermanstools.com/net/SrumECmd.zip'},
-    @{N='TimelineExplorer';C='Zimmerman';D='CSV timeline viewer';U='https://download.ericzimmermanstools.com/net/TimelineExplorer.zip'},
-    @{N='FullEventLogView';C='NirSoft';D='Views Windows event logs';U='https://www.nirsoft.net/utils/fulleventlogview.zip'},
-    @{N='NetworkUsageView';C='NirSoft';D='Shows network usage per process';U='https://www.nirsoft.net/utils/networkusageview.zip'},
-    @{N='BrowserDownloadsView';C='NirSoft';D='Views browser download history';U='https://www.nirsoft.net/utils/browserdownloadsview.zip'},
-    @{N='AlternateStreamView';C='NirSoft';D='Views NTFS alternate streams';U='https://www.nirsoft.net/utils/alternatestreamview.zip'},
-    @{N='USBDeview';C='NirSoft';D='Lists connected USB device history';U='https://www.nirsoft.net/utils/usbdeview.zip'},
-    @{N='OpenSaveFilesView';C='NirSoft';D='Views files opened or saved via dialogs';U='https://www.nirsoft.net/utils/opensavefilesview.zip'},
-    @{N='ExecutedProgramsList';C='NirSoft';D='Lists programs run from Windows';U='https://www.nirsoft.net/utils/executedprogramslist.zip'},
-    @{N='TaskSchedulerView';C='NirSoft';D='Views scheduled tasks';U='https://www.nirsoft.net/utils/taskschedulerview.zip'},
-    @{N='JumpListsView';C='NirSoft';D='Views Jump List history';U='https://www.nirsoft.net/utils/jumplistsview.zip'},
-    @{N='WinPrefetchView';C='NirSoft';D='Views Windows prefetch details';U='https://www.nirsoft.net/utils/winprefetchview.zip'},
-    @{N='RegScanner';C='NirSoft';D='Scans registry values and patterns';U='https://www.nirsoft.net/utils/regscanner.zip'},
-    @{N='ShellBagsView';C='NirSoft';D='Views ShellBags folder history';U='https://www.nirsoft.net/utils/shellbagsview.zip'},
-    @{N='LastActivityView';C='NirSoft';D='Timeline of recent system activity';U='https://www.nirsoft.net/utils/lastactivityview.zip'},
-    @{N='.NET Desktop Runtime';C='Dependencies';D='Microsoft .NET desktop runtime downloads';U='https://dotnet.microsoft.com/en-us/download/dotnet'},
-    @{N='Visual C++ Redistributable';C='Dependencies';D='Microsoft Visual C++ runtime';U='https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist'}
+$InstallDir = Join-Path $env:USERPROFILE 'Downloads\TraceX'
+if (-not (Test-Path -LiteralPath $InstallDir)) { New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null }
+
+# Catalog based on the public CheesySSTool list. Script entries are downloaded for inspection only.
+$Tools = @(
+@{Name='PrefetchView';Desc='Parses Windows Prefetch records';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/PrefetchView'},
+@{Name='BAMReveal';Desc='Parses Background Activity Moderator records';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/BAMReveal'},
+@{Name='StringsParser';Desc='Strings, YARA and signature scanner';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/StringsParser'},
+@{Name='Fileless';Desc='Reviews event-log and memory-dump artefacts';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/Fileless'},
+@{Name='DPS-Analyzer';Desc='Analyzes DPS diagnostic artefacts';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/DPS-Analyzer'},
+@{Name='UserAssistView';Desc='Parses UserAssist registry artefacts';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/UserAssistView'},
+@{Name='JournalParser';Desc='Parses NTFS USN Journal entries';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/JournalParser'},
+@{Name='InjGen';Desc='Checks JVM-related memory artefacts';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/InjGen'},
+@{Name='USBDetector';Desc='Reviews USB device history';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/USBDetector'},
+@{Name='PFTrace';Desc='Analyzes Rundll32/Regsvr32 Prefetch artefacts';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/PFTrace'},
+@{Name='CheckDeletedUSN';Desc='Compares USN timestamps with boot time';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/CheckDeletedUSN'},
+@{Name='JARParser';Desc='Parses JAR-related Prefetch strings';Category='Orbdiff';Type='GitHub';URL='https://github.com/Orbdiff/JARParser'},
+@{Name='MFT-HardLink';Desc='Finds hard-link entries in the MFT';Category='Orbdiff';Type='Direct';URL='https://github.com/Orbdiff/MFT-HardLink/releases/download/v1.2/HardLink.exe'},
+@{Name='AmcacheParser (Orbdiff)';Desc='Parses Amcache execution records';Category='Orbdiff';Type='Direct';URL='https://github.com/Orbdiff/AmcacheParser/releases/download/v1.0/AmcacheParser.exe'},
+@{Name='BAM-parser';Desc='Parses BAM entries for execution history';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/BAM-parser'},
+@{Name='PathsParser';Desc='Extracts and analyzes executable paths';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/PathsParser'},
+@{Name='JournalTrace';Desc='Reviews file activity through the USN Journal';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/JournalTrace'},
+@{Name='KernelLiveDumpTool';Desc='Kernel diagnostic dump utility';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/KernelLiveDumpTool'},
+@{Name='BamDeletedKeys';Desc='Finds deleted BAM registry keys';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/BamDeletedKeys'},
+@{Name='Espouken Tool';Desc='Forensic utility collection';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/Tool'},
+@{Name='pcasvc-executed';Desc='Parses PCA service execution records';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/pcasvc-executed'},
+@{Name='process-parser';Desc='Parses process execution artefacts';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/process-parser'},
+@{Name='prefetch-parser';Desc='Parses Windows Prefetch files';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/prefetch-parser'},
+@{Name='ActivitiesCache';Desc='Parses Windows ActivitiesCache history';Category='Spokwn';Type='GitHub';URL='https://github.com/spokwn/ActivitiesCache-execution'},
+@{Name='MeowDoomsdayFucker';Desc='Checks for known Doomsday client artefacts';Category='Tonynoh';Type='GitHub';URL='https://github.com/MeowTonynoh/MeowDoomsdayFucker'},
+@{Name='MeowResolver';Desc='Resolves obfuscated strings in binaries';Category='Tonynoh';Type='GitHub';URL='https://github.com/MeowTonynoh/MeowResolver'},
+@{Name='MeowNovowareFucker';Desc='Checks for Novoware client artefacts';Category='Tonynoh';Type='GitHub';URL='https://github.com/MeowTonynoh/MeowNovowareFucker'},
+@{Name='MeowImportsChecker';Desc='Checks PE imports for suspicious DLL references';Category='Tonynoh';Type='GitHub';URL='https://github.com/MeowTonynoh/MeowImportsChecker'},
+@{Name='MeowClientsFucker';Desc='Checks for known client artefacts';Category='Tonynoh';Type='GitHub';URL='https://github.com/MeowTonynoh/MeowClientFucker'},
+@{Name='MeowModAnalyzer';Desc='PowerShell analyzer — downloads as a script for review';Category='Tonynoh';Type='Script';URL='https://raw.githubusercontent.com/MeowTonynoh/MeowModAnalyzer/main/MeowModAnalyzer.ps1'},
+@{Name='CommonDirectories';Desc='PowerShell directory review script — save and inspect first';Category='Praiselily';Type='Script';URL='https://raw.githubusercontent.com/praiselily/lilith-ps/refs/heads/main/CommonDirectories.ps1'},
+@{Name='DoomsdayFinder';Desc='PowerShell artefact finder — save and inspect first';Category='Praiselily';Type='Script';URL='https://raw.githubusercontent.com/praiselily/lilith-ps/refs/heads/main/DoomsdayFinder.ps1'},
+@{Name='HarddiskConverter';Desc='Converts Windows device-volume paths';Category='Praiselily';Type='Script';URL='https://raw.githubusercontent.com/praiselily/lilith-ps/refs/heads/main/HarddiskConverter.ps1'},
+@{Name='SchedulesV2';Desc='Reviews unsigned or unusual scheduled tasks';Category='Praiselily';Type='Script';URL='https://raw.githubusercontent.com/praiselily/lilith-ps/refs/heads/main/SchedulesV2.ps1'},
+@{Name='SignedScheduledTasks';Desc='Reviews scheduled-task signatures';Category='Praiselily';Type='Script';URL='https://raw.githubusercontent.com/praiselily/lilith-ps/refs/heads/main/Signed-Scheduled-Tasks'},
+@{Name='ComputerActivityView';Desc='Timeline of computer activity events';Category='Others';Type='Page';URL='https://www.nirsoft.net/utils/computer_activity_view.html'},
+@{Name='AmcacheParser';Desc='Parses Amcache database artefacts';Category='Others';Type='Direct';URL='https://download.ericzimmermanstools.com/net/AmcacheParser.zip'},
+@{Name='SystemInformer';Desc='Advanced process and system inspector';Category='Others';Type='Page';URL='https://www.systeminformer.com/canary'},
+@{Name='DIE-engine';Desc='Detects file type, packer and compiler';Category='Others';Type='Direct';URL='https://github.com/horsicq/DIE-engine/releases/download/3.10/die_win64_portable_3.10_x64.zip'},
+@{Name='RegistryScanner';Desc='Scans registry entries for review';Category='Others';Type='Direct';URL='https://github.com/Inkenal/RegistryScanner/releases/download/main/RegistryScanner.exe'},
+@{Name='VigilsTaskParser';Desc='Parses scheduled-task records';Category='Others';Type='Direct';URL='https://github.com/Inkenal/TaskParser/releases/download/main/VigilsTaskParser.exe'},
+@{Name='MarsPixelDumpAnalyzer';Desc='Analyzes supplied diagnostic memory dumps';Category='Others';Type='Direct';URL='https://github.com/zedoonvm1/MarsPixelDumpAnalyzer/releases/download/Dev/MarsPixelDumpAnalyzer.exe'},
+@{Name='Storm Fuser Finder';Desc='Finds Fuser-related artefacts';Category='Others';Type='Direct';URL='https://github.com/Sorted1/StormSS-Fuser-Finder/releases/download/Main/Storm.Fuser.Finder.zip'},
+@{Name='Recaf';Desc='Java bytecode editor/decompiler';Category='Others';Type='Direct';URL='https://github.com/Col-E/Recaf/releases/download/2.21.14/recaf-2.21.14-J8-jar-with-dependencies.jar'},
+@{Name='MSC Event Viewer';Desc='Event-log viewer';Category='Others';Type='Direct';URL='https://github.com/piespeas/MSC-Event-Viewer/releases/download/BETA/Event.Viewer.MSC.exe'},
+@{Name='Jarabel';Desc='Locates and reviews JAR files';Category='Others';Type='GitHub';URL='https://github.com/nay-cat/Jarabel'},
+@{Name='Luyten';Desc='Java bytecode decompiler GUI';Category='Others';Type='GitHub';URL='https://github.com/deathmarine/Luyten'},
+@{Name='VMAware';Desc='Virtual-machine detection library';Category='Others';Type='GitHub';URL='https://github.com/NotRequiem/VMAware'},
+@{Name='Velociraptor';Desc='Endpoint DFIR and threat-hunting tool';Category='Others';Type='GitHub';URL='https://github.com/Velocidex/velociraptor'},
+@{Name='NTFS Parser';Desc='NTFS, MFT and USN forensic parser';Category='Others';Type='GitHub';URL='https://github.com/thewhiteninja/ntfstool'},
+@{Name='Hayabusa';Desc='Forensic timeline generator';Category='Others';Type='Direct';URL='https://github.com/Yamato-Security/hayabusa/releases/download/v4.1.0/hayabusa-4.1.0-win-x64.zip'},
+@{Name='Everything';Desc='Fast filename search utility';Category='Others';Type='Page';URL='https://www.voidtools.com/downloads/'},
+@{Name='HxD';Desc='Hex editor for inspecting files';Category='Others';Type='Page';URL='https://mh-nexus.de/en/hxd/'},
+@{Name='bstrings';Desc='Searches strings with regular expressions and YARA';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/bstrings.zip'},
+@{Name='JLECmd';Desc='Parses Jump List files';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/JLECmd.zip'},
+@{Name='JumpListExplorer';Desc='GUI for Jump List artefacts';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/JumpListExplorer.zip'},
+@{Name='MFTECmd';Desc='Parses MFT, USN Journal, LogFile and Boot records';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/MFTECmd.zip'},
+@{Name='PECmd';Desc='Parses Prefetch files';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/PECmd.zip'},
+@{Name='RecentFileCacheParser';Desc='Parses RecentFileCache records';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/RecentFileCacheParser.zip'},
+@{Name='RegistryExplorer';Desc='GUI for inspecting registry hives';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/RegistryExplorer.zip'},
+@{Name='ShellBagsExplorer';Desc='GUI for ShellBags artefacts';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/ShellBagsExplorer.zip'},
+@{Name='SrumECmd';Desc='Parses SRUM database records';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/SrumECmd.zip'},
+@{Name='TimelineExplorer';Desc='GUI for CSV forensic timelines';Category='Zimmerman';Type='Direct';URL='https://download.ericzimmermanstools.com/net/TimelineExplorer.zip'},
+@{Name='FullEventLogView';Desc='Views Windows event-log entries';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/fulleventlogview.zip'},
+@{Name='NetworkUsageView';Desc='Shows network usage by process';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/networkusageview.zip'},
+@{Name='BrowserDownloadsView';Desc='Reviews browser download history';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/browserdownloadsview.zip'},
+@{Name='AlternateStreamView';Desc='Finds NTFS alternate data streams';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/alternatestreamview.zip'},
+@{Name='USBDeview';Desc='Lists connected and previously connected USB devices';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/usbdeview.zip'},
+@{Name='OpenSaveFilesView';Desc='Reviews files opened/saved through dialogs';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/opensavefilesview.zip'},
+@{Name='ExecutedProgramsList';Desc='Reviews program execution records';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/executedprogramslist.zip'},
+@{Name='TaskSchedulerView';Desc='Views scheduled tasks and history';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/taskschedulerview.zip'},
+@{Name='JumpListsView';Desc='Views Jump List recent/frequent records';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/jumplistsview.zip'},
+@{Name='WinPrefetchView';Desc='Views Windows Prefetch details';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/winprefetchview.zip'},
+@{Name='RegScanner';Desc='Scans registry values and patterns';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/regscanner.zip'},
+@{Name='ShellBagsView';Desc='Views ShellBags folder-access history';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/shellbagsview.zip'},
+@{Name='LastActivityView';Desc='Timeline of recent user/system activity';Category='NirSoft';Type='Direct';URL='https://www.nirsoft.net/utils/lastactivityview.zip'},
+@{Name='NET 9 Desktop Runtime';Desc='Microsoft .NET 9 desktop runtime';Category='Dependencies';Type='Direct';URL='https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/9.0.22/windowsdesktop-runtime-9.0.22-win-x64.exe'},
+@{Name='NET 10 Desktop Runtime';Desc='Microsoft .NET 10 desktop runtime';Category='Dependencies';Type='Direct';URL='https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/10.0.14/windowsdesktop-runtime-10.0.14-win-x64.exe'},
+@{Name='Visual C++ Redistributable';Desc='Microsoft Visual C++ x64 runtime';Category='Dependencies';Type='Direct';URL='https://aka.ms/vs/17/release/vc_redist.x64.exe'}
 )
 
-# Palette
-$navy = [Drawing.Color]::FromArgb(24,52,88)
-$blue = [Drawing.Color]::FromArgb(35,112,210)
-$pale = [Drawing.Color]::FromArgb(235,244,255)
-$white = [Drawing.Color]::White
-$muted = [Drawing.Color]::FromArgb(94,117,148)
+$Categories = @('All','Orbdiff','Spokwn','Tonynoh','Praiselily','Others','Zimmerman','NirSoft','Dependencies')
+$script:CurrentCategory = 'All'
+$script:Busy = $false
+$script:Activity = New-Object System.Collections.ArrayList
 
-$form = [System.Windows.Forms.Form]::new()
-$form.Text = 'TraceX'
-$form.StartPosition = 'CenterScreen'
-$form.Size = [System.Drawing.Size]::new(1120,720)
-$form.MinimumSize = [System.Drawing.Size]::new(900,600)
-$form.BackColor = [Drawing.Color]::FromArgb(246,249,255)
-$form.Font = [System.Drawing.Font]::new('Segoe UI',9)
-
-$header = [System.Windows.Forms.Panel]::new()
-$header.Dock = 'Top'; $header.Height = 76; $header.BackColor = $white
-$form.Controls.Add($header)
-$logo = [System.Windows.Forms.Label]::new()
-$logo.Text = 'X'; $logo.Font = [System.Drawing.Font]::new('Segoe UI',25,[System.Drawing.FontStyle]::Bold)
-$logo.ForeColor = $white; $logo.BackColor = $blue; $logo.TextAlign = 'MiddleCenter'
-$logo.Location = [System.Drawing.Point]::new(22,16); $logo.Size = [System.Drawing.Size]::new(44,44)
-$header.Controls.Add($logo)
-$brand = [System.Windows.Forms.Label]::new()
-$brand.Text = 'TraceX'; $brand.Font = [System.Drawing.Font]::new('Segoe UI',22,[System.Drawing.FontStyle]::Bold)
-$brand.ForeColor = $navy; $brand.AutoSize = $true; $brand.Location = [System.Drawing.Point]::new(78,17)
-$header.Controls.Add($brand)
-$sub = [System.Windows.Forms.Label]::new()
-$sub.Text = 'TOOLS CATALOGUE  •  WHITE / BLUE EDITION'; $sub.ForeColor = $muted
-$sub.AutoSize = $true; $sub.Location = [System.Drawing.Point]::new(82,49); $sub.Font = [System.Drawing.Font]::new('Segoe UI',8,[System.Drawing.FontStyle]::Bold)
-$header.Controls.Add($sub)
-
-$side = [System.Windows.Forms.Panel]::new()
-$side.Dock = 'Left'; $side.Width = 205; $side.BackColor = $white; $form.Controls.Add($side)
-$catTitle = [System.Windows.Forms.Label]::new()
-$catTitle.Text = 'CATEGORIES'; $catTitle.Font = [System.Drawing.Font]::new('Segoe UI',8,[System.Drawing.FontStyle]::Bold)
-$catTitle.ForeColor = $muted; $catTitle.Location = [System.Drawing.Point]::new(18,190); $catTitle.AutoSize = $true
-$side.Controls.Add($catTitle)
-$category = [System.Windows.Forms.ListBox]::new()
-$category.Location = [System.Drawing.Point]::new(12,218); $category.Size = [System.Drawing.Size]::new(180,300)
-$category.BorderStyle = 'None'; $category.BackColor = $white; $category.ForeColor = $navy
-$category.Font = [System.Drawing.Font]::new('Segoe UI',10)
-$side.Controls.Add($category)
-
-# Large animated X replaces the original moving cat
-$xPanel = [System.Windows.Forms.Panel]::new()
-$xPanel.Location = [System.Drawing.Point]::new(12,42)
-$xPanel.Size = [System.Drawing.Size]::new(180,132)
-$xPanel.BackColor = [Drawing.Color]::FromArgb(235,244,255)
-$xPanel.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
-$side.Controls.Add($xPanel)
-$xMark = [System.Windows.Forms.Label]::new()
-$xMark.Text = 'X'
-$xMark.Font = [System.Drawing.Font]::new('Segoe UI',68,[System.Drawing.FontStyle]::Bold)
-$xMark.ForeColor = $blue
-$xMark.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
-$xMark.Dock = 'Fill'
-$xPanel.Controls.Add($xMark)
-$script:xPulse = 0
-$xTimer = [System.Windows.Forms.Timer]::new()
-$xTimer.Interval = 120
-$xTimer.Add_Tick({
-    $script:xPulse = ($script:xPulse + 1) % 40
-    $wave = [Math]::Abs(20 - $script:xPulse)
-    $size = 64 + [int]($wave / 2)
-    $xMark.Font = [System.Drawing.Font]::new('Segoe UI',$size,[System.Drawing.FontStyle]::Bold)
-    if ($script:xPulse -lt 20) { $xMark.ForeColor = [Drawing.Color]::FromArgb(23,105,210) }
-    else { $xMark.ForeColor = [Drawing.Color]::FromArgb(72,145,235) }
-})
-$xTimer.Start()
-$folderBtn = [System.Windows.Forms.Button]::new()
-$folderBtn.Text = 'Open TraceX folder'; $folderBtn.Location = [System.Drawing.Point]::new(12,545)
-$folderBtn.Size = [System.Drawing.Size]::new(180,36); $folderBtn.FlatStyle = 'Flat'
-$folderBtn.FlatAppearance.BorderColor = [Drawing.Color]::FromArgb(190,213,243)
-$folderBtn.BackColor = $pale; $folderBtn.ForeColor = $blue
-$side.Controls.Add($folderBtn)
-
-$main = [System.Windows.Forms.Panel]::new()
-$main.Dock = 'Fill'; $main.Padding = [System.Windows.Forms.Padding]::new(22,18,22,18); $form.Controls.Add($main)
-$heading = [System.Windows.Forms.Label]::new()
-$heading.Text = 'Download and launch tools'; $heading.Font = [System.Drawing.Font]::new('Segoe UI',18,[System.Drawing.FontStyle]::Bold)
-$heading.ForeColor = $navy; $heading.Location = [System.Drawing.Point]::new(22,18); $heading.AutoSize = $true
-$main.Controls.Add($heading)
-$search = [System.Windows.Forms.TextBox]::new()
-$search.Size = [System.Drawing.Size]::new(300,30)
-$search.Font = [System.Drawing.Font]::new('Segoe UI',10)
-$search.BorderStyle = 'FixedSingle'
-$search.Anchor = 'Top,Right'
-$search.Location = [System.Drawing.Point]::new(500,62)
-$main.Controls.Add($search)
-$hint = [System.Windows.Forms.Label]::new()
-$hint.Text = 'Click any tool button to download and open it'
-$hint.ForeColor = $muted
-$hint.Location = [System.Drawing.Point]::new(22,67)
-$hint.AutoSize = $true
-$main.Controls.Add($hint)
-$toolPanel = [System.Windows.Forms.FlowLayoutPanel]::new()
-$toolPanel.Location = [System.Drawing.Point]::new(22,105)
-$toolPanel.Size = [System.Drawing.Size]::new(850,440)
-$toolPanel.Anchor = 'Top,Bottom,Left,Right'
-$toolPanel.AutoScroll = $true
-$toolPanel.WrapContents = $true
-$toolPanel.FlowDirection = 'LeftToRight'
-$toolPanel.BackColor = [Drawing.Color]::FromArgb(246,249,255)
-$main.Controls.Add($toolPanel)
-$status = [System.Windows.Forms.Label]::new()
-$status.Text = ('Ready • {0} entries' -f $tools.Count); $status.ForeColor = $muted
-$status.Location = [System.Drawing.Point]::new(22,570); $status.AutoSize = $true; $status.Anchor = 'Bottom,Left'
-$main.Controls.Add($status)
-$side.BringToFront()
-$header.BringToFront()
-
-$categories = @('All') + @($tools | ForEach-Object { $_.C } | Sort-Object -Unique)
-foreach ($c in $categories) { [void]$category.Items.Add($c) }
-$category.SelectedIndex = 0
-function Update-ToolList {
-    $toolPanel.SuspendLayout()
-    $toolPanel.Controls.Clear()
-    $cat = [string]$category.SelectedItem
-    $q = $search.Text.Trim()
-    $shown = @($tools | Where-Object {
-        ($cat -eq 'All' -or $_.C -eq $cat) -and
-        ([string]::IsNullOrWhiteSpace($q) -or ($_.N -like "*$q*" -or $_.C -like "*$q*" -or $_.D -like "*$q*"))
-    })
-
-    foreach ($t in $shown) {
-        $toolButton = [System.Windows.Forms.Button]::new()
-        $toolButton.Text = ("{0}`r`n{1}`r`nCLICK TO DOWNLOAD & OPEN" -f $t.N,$t.D)
-        $toolButton.Size = [System.Drawing.Size]::new(260,88)
-        $toolButton.Margin = [System.Windows.Forms.Padding]::new(7)
-        $toolButton.TextAlign = 'MiddleLeft'
-        $toolButton.Padding = [System.Windows.Forms.Padding]::new(12,5,8,5)
-        $toolButton.BackColor = [Drawing.Color]::White
-        $toolButton.ForeColor = $navy
-        $toolButton.FlatStyle = 'Flat'
-        $toolButton.FlatAppearance.BorderColor = [Drawing.Color]::FromArgb(190,213,243)
-        $toolButton.FlatAppearance.BorderSize = 1
-        $toolButton.Font = [System.Drawing.Font]::new('Segoe UI',9,[Drawing.FontStyle]::Regular)
-        $toolButton.Cursor = [System.Windows.Forms.Cursors]::Hand
-        $toolItem = $t
-        $toolButton.Add_MouseEnter({ param($sender,$e) $sender.BackColor = [Drawing.Color]::FromArgb(232,243,255) })
-        $toolButton.Add_MouseLeave({ param($sender,$e) $sender.BackColor = [Drawing.Color]::White })
-        $toolButton.Add_Click({
-            Invoke-TraceXTool -Item $toolItem
-        }.GetNewClosure())
-        [void]$toolPanel.Controls.Add($toolButton)
+function Add-Activity([string]$Message) {
+    $stamp = (Get-Date).ToString('HH:mm:ss')
+    [void]$script:Activity.Insert(0,"[$stamp] $Message")
+    if ($script:Activity.Count -gt 100) { $script:Activity.RemoveAt(100) }
+    if ($script:ActivityList) {
+        $script:ActivityList.Items.Clear()
+        foreach ($line in $script:Activity) { [void]$script:ActivityList.Items.Add($line) }
     }
-    $toolPanel.ResumeLayout()
-    $status.Text = ('Showing {0} of {1} tools • Click any tool button' -f $shown.Count,$tools.Count)
+    if ($script:StatusLabel) { $script:StatusLabel.Text = $Message }
 }
-$category.Add_SelectedIndexChanged({ Update-ToolList })
-$search.Add_TextChanged({ Update-ToolList })
-function Get-TraceXReleaseAsset {
-    param([string]$ReleaseUrl)
-    if ($ReleaseUrl -notmatch '^https://github\.com/([^/]+)/([^/]+)') { return $null }
-    $owner = $Matches[1]; $repo = $Matches[2]
-    $api = "https://api.github.com/repos/$owner/$repo/releases/latest"
-    $release = Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent' = 'TraceX-Launcher' } -ErrorAction Stop
-    $assets = @($release.assets | Where-Object { $_.name -match '\.(exe|zip)$' })
-    if ($assets.Count -eq 0) { return $null }
-    $assets = @($assets | Sort-Object @{Expression={ if ($_.name -match 'win|windows') {0} else {1} }}, @{Expression={ if ($_.name -match 'x64|win64|amd64') {0} else {1} }})
-    return $assets[0]
+function Get-GitHubAsset([string]$RepoUrl) {
+    if ($RepoUrl -notmatch '^https://github\.com/([^/]+)/([^/]+)') { throw 'Invalid GitHub repository URL.' }
+    $owner=$Matches[1]; $repo=$Matches[2]
+    $api="https://api.github.com/repos/$owner/$repo/releases/latest"
+    $release=Invoke-RestMethod -Uri $api -Headers @{ 'User-Agent'='TraceX-PowerShell'; 'Accept'='application/vnd.github+json' } -TimeoutSec 30
+    $assets=@($release.assets | Where-Object { $_.browser_download_url -match '\.(exe|zip|jar|msi)$' })
+    if (-not $assets.Count) { throw 'No downloadable EXE, ZIP, JAR or MSI found in the latest release.' }
+    $asset=$assets | Sort-Object @{Expression={ if ($_.name -match 'win|windows') {2} else {0} };Descending=$true},@{Expression={ if ($_.name -match 'x64|win64|amd64') {1} else {0} };Descending=$true} | Select-Object -First 1
+    return @{Url=$asset.browser_download_url;Name=$asset.name}
 }
-
-function Invoke-TraceXTool {
-    param($Item)
-    $root = Join-Path $env:USERPROFILE 'Downloads\TraceX'
-    $destDir = Join-Path $root (Join-Path $Item.C $Item.N)
-    if (-not (Test-Path -LiteralPath $destDir)) { New-Item -ItemType Directory -Path $destDir -Force | Out-Null }
-    $url = [string]$Item.U
-    $assetName = $null
-
+function Start-DownloadedTool([string]$Path) {
+    $ext=[IO.Path]::GetExtension($Path).ToLowerInvariant()
+    if ($ext -eq '.exe' -or $ext -eq '.msi') {
+        $answer=[System.Windows.Forms.MessageBox]::Show("TraceX downloaded $([IO.Path]::GetFileName($Path)). Only launch it if you trust this project.",'TraceX - Confirm launch',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Warning)
+        if ($answer -eq [System.Windows.Forms.DialogResult]::Yes) { Start-Process -FilePath $Path; return $true }
+        Start-Process -FilePath 'explorer.exe' -ArgumentList ('"{0}"' -f (Split-Path $Path)); return $false
+    }
+    if ($ext -eq '.jar') {
+        $java=Get-Command javaw.exe -ErrorAction SilentlyContinue
+        if (-not $java) { $java=Get-Command java.exe -ErrorAction SilentlyContinue }
+        if ($java) { Start-Process -FilePath $java.Source -ArgumentList @('-jar',('"{0}"' -f $Path)); return $true }
+        Start-Process -FilePath 'explorer.exe' -ArgumentList ('"{0}"' -f (Split-Path $Path)); return $false
+    }
+    if ($ext -eq '.zip') {
+        $dest=Join-Path (Split-Path $Path) ([IO.Path]::GetFileNameWithoutExtension($Path))
+        if (-not (Test-Path $dest)) { New-Item -ItemType Directory -Path $dest -Force | Out-Null }
+        $exe=Get-ChildItem -LiteralPath $dest -Filter *.exe -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $exe) { Expand-Archive -LiteralPath $Path -DestinationPath $dest -Force }
+        $exe=Get-ChildItem -LiteralPath $dest -Filter *.exe -Recurse -File -ErrorAction SilentlyContinue | Sort-Object @{Expression={ if ($_.Name -match 'gui|viewer|explorer|analyzer') {0} else {1} }} | Select-Object -First 1
+        if ($exe) {
+            $answer=[System.Windows.Forms.MessageBox]::Show("TraceX downloaded $($exe.Name). Only launch it if you trust this project.",'TraceX - Confirm launch',[System.Windows.Forms.MessageBoxButtons]::YesNo,[System.Windows.Forms.MessageBoxIcon]::Warning)
+            if ($answer -eq [System.Windows.Forms.DialogResult]::Yes) { Start-Process -FilePath $exe.FullName; return $true }
+            Start-Process -FilePath 'explorer.exe' -ArgumentList ('"{0}"' -f $dest); return $false
+        }
+        Start-Process -FilePath 'explorer.exe' -ArgumentList ('"{0}"' -f $dest); return $false
+    }
+    return $false
+}
+function Invoke-TraceTool($Tool) {
+    if ($script:Busy) { return }
+    if ($Tool.Type -eq 'Page') {
+        Add-Activity("Opening official information page: $($Tool.Name)")
+        Start-Process $Tool.URL
+        return
+    }
+    $script:Busy=$true
+    $script:StatusLabel.Text="Preparing $($Tool.Name)..."
+    $script:Form.Cursor=[System.Windows.Forms.Cursors]::WaitCursor
     try {
-        if ($url -match '^https://github\.com/[^/]+/[^/]+/(releases/latest|releases)(/|$)') {
-            $status.Text = "Finding latest release for $($Item.N)..."
-            [System.Windows.Forms.Application]::DoEvents()
-            $asset = Get-TraceXReleaseAsset -ReleaseUrl $url
-            if (-not $asset) {
-                [Windows.Forms.MessageBox]::Show("No .exe or .zip release asset is published for $($Item.N). TraceX did not open GitHub. You can check the project manually if needed.",'TraceX - no app asset','OK','Information') | Out-Null
-                $status.Text = "No downloadable app asset for $($Item.N)"
-                return
-            }
-            $url = [string]$asset.browser_download_url
-            $assetName = [string]$asset.name
+        $folder=Join-Path (Join-Path $InstallDir $Tool.Category) $Tool.Name
+        if (-not (Test-Path $folder)) { New-Item -ItemType Directory -Path $folder -Force | Out-Null }
+        if ($Tool.Type -eq 'GitHub') { $asset=Get-GitHubAsset $Tool.URL; $url=$asset.Url; $fileName=$asset.Name }
+        else { $url=$Tool.URL; $fileName=[IO.Path]::GetFileName(([Uri]$url).AbsolutePath); if (-not $fileName) { $fileName=$Tool.Name+'.download' } }
+        $dest=Join-Path $folder $fileName
+        if (-not (Test-Path -LiteralPath $dest)) {
+            Add-Activity("Downloading $($Tool.Name)...")
+            Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing -TimeoutSec 180
         }
-        elseif ($url -match '\.(exe|zip)(\?.*)?$') {
-            $assetName = [System.IO.Path]::GetFileName(([Uri]$url).AbsolutePath)
+        if ($Tool.Type -eq 'Script') {
+            Add-Activity("Saved script for review (not executed): $dest")
+            Start-Process notepad.exe -ArgumentList ('"{0}"' -f $dest)
+        } else {
+            $started=Start-DownloadedTool $dest
+            if ($started) { Add-Activity("Downloaded and launched $($Tool.Name)") }
+            else { Add-Activity("Downloaded $($Tool.Name); opened its folder because no direct launcher was found") }
         }
-        else {
-            [Windows.Forms.MessageBox]::Show("$($Item.N) is listed as an information page, not a downloadable app. TraceX will not open a GitHub page instead.",'TraceX - website entry','OK','Information') | Out-Null
-            $status.Text = "$($Item.N) has no direct app download configured"
-            return
-        }
-
-        if ([string]::IsNullOrWhiteSpace($assetName)) { throw 'Could not determine the download filename.' }
-        $downloadPath = Join-Path $destDir $assetName
-        if (-not (Test-Path -LiteralPath $downloadPath)) {
-            $status.Text = "Downloading $($Item.N)..."
-            [System.Windows.Forms.Application]::DoEvents()
-            Invoke-WebRequest -Uri $url -OutFile $downloadPath -UseBasicParsing -Headers @{ 'User-Agent' = 'TraceX-Launcher' }
-        }
-
-        if ([IO.Path]::GetExtension($downloadPath).ToLowerInvariant() -eq '.zip') {
-            $extractDir = Join-Path $destDir ([IO.Path]::GetFileNameWithoutExtension($downloadPath))
-            if (-not (Test-Path -LiteralPath $extractDir)) { New-Item -ItemType Directory -Path $extractDir -Force | Out-Null }
-            Expand-Archive -LiteralPath $downloadPath -DestinationPath $extractDir -Force
-            $app = Get-ChildItem -LiteralPath $extractDir -Recurse -File -ErrorAction SilentlyContinue |
-                Where-Object { $_.Extension -eq '.exe' } |
-                Sort-Object @{Expression={ if ($_.BaseName -like "*$($Item.N -replace '[^A-Za-z0-9]','*')*") {0} else {1} }}, FullName |
-                Select-Object -First 1
-            if (-not $app) {
-                Start-Process explorer.exe -ArgumentList ('"' + $extractDir + '"')
-                $status.Text = "Extracted $($Item.N); no EXE was found, opened its folder"
-                return
-            }
-            Start-Process -FilePath $app.FullName -WorkingDirectory $app.DirectoryName
-        }
-        else {
-            Start-Process -FilePath $downloadPath -WorkingDirectory $destDir
-        }
-        $status.Text = "Downloaded and opened $($Item.N)"
-    }
-    catch {
-        [Windows.Forms.MessageBox]::Show("Could not download or open $($Item.N):`r`n$($_.Exception.Message)",'TraceX - error','OK','Error') | Out-Null
-        $status.Text = "Error opening $($Item.N)"
-    }
+    } catch { Add-Activity("ERROR $($Tool.Name): $($_.Exception.Message)"); [System.Windows.Forms.MessageBox]::Show($_.Exception.Message,'TraceX - Download error','OK','Error') | Out-Null }
+    finally { $script:Busy=$false; $script:Form.Cursor=[System.Windows.Forms.Cursors]::Default }
+}
+function New-ToolCard($Tool) {
+    $panel=New-Object System.Windows.Forms.Panel
+    $panel.Width=258; $panel.Height=104; $panel.Margin=[System.Windows.Forms.Padding]::new(0,0,12,12)
+    $panel.BackColor=[System.Drawing.Color]::White
+    $panel.BorderStyle=[System.Windows.Forms.BorderStyle]::FixedSingle
+    $name=New-Object System.Windows.Forms.Label
+    $name.Text=$Tool.Name; $name.Font=[System.Drawing.Font]::new('Segoe UI Semibold',10,[System.Drawing.FontStyle]::Bold)
+    $name.ForeColor=[System.Drawing.Color]::FromArgb(23,65,112); $name.Location=[System.Drawing.Point]::new(12,9); $name.Size=[System.Drawing.Size]::new(232,22)
+    $desc=New-Object System.Windows.Forms.Label
+    $desc.Text=$Tool.Desc; $desc.Font=[System.Drawing.Font]::new('Segoe UI',8.5)
+    $desc.ForeColor=[System.Drawing.Color]::FromArgb(91,112,139); $desc.Location=[System.Drawing.Point]::new(12,34); $desc.Size=[System.Drawing.Size]::new(232,30)
+    $btn=New-Object System.Windows.Forms.Button
+    $btn.Text=if ($Tool.Type -eq 'Page') {'OPEN INFO'} elseif ($Tool.Type -eq 'Script') {'DOWNLOAD SCRIPT'} else {'DOWNLOAD & OPEN'}
+    $btn.Location=[System.Drawing.Point]::new(12,68); $btn.Size=[System.Drawing.Size]::new(232,27)
+    $btn.FlatStyle='Flat'; $btn.FlatAppearance.BorderSize=0; $btn.BackColor=[System.Drawing.Color]::FromArgb(23,105,210)
+    $btn.ForeColor=[System.Drawing.Color]::White; $btn.Font=[System.Drawing.Font]::new('Segoe UI',8,[System.Drawing.FontStyle]::Bold)
+    $btn.Cursor=[System.Windows.Forms.Cursors]::Hand
+    $toolCopy=$Tool
+    $clickHandler={ Invoke-TraceTool $toolCopy }.GetNewClosure()
+    $btn.Add_Click($clickHandler)
+    $panel.Controls.AddRange(@($name,$desc,$btn))
+    return $panel
+}
+function Render-Tools {
+    if (-not $script:CardsPanel) { return }
+    $script:CardsPanel.SuspendLayout(); $script:CardsPanel.Controls.Clear()
+    $q=$script:SearchBox.Text.Trim()
+    $filtered=@($Tools | Where-Object {
+        ($script:CurrentCategory -eq 'All' -or $_.Category -eq $script:CurrentCategory) -and
+        ([string]::IsNullOrWhiteSpace($q) -or $_.Name -like "*$q*" -or $_.Desc -like "*$q*" -or $_.Category -like "*$q*")
+    })
+    foreach ($tool in $filtered) { $script:CardsPanel.Controls.Add((New-ToolCard $tool)) }
+    $script:CardsPanel.ResumeLayout()
+    $script:CountLabel.Text="$($filtered.Count) tools"
+    $script:PageTitle.Text=if ($script:CurrentCategory -eq 'All') {'All tools'} else {$script:CurrentCategory}
+    $script:PageSubtitle.Text='Choose a tool to download and open it.'
 }
 
-$form.Add_Shown({ $search.Left = [Math]::Max(22, $main.ClientSize.Width - $search.Width - 22) })
-$form.Add_Resize({ if ($main -and $search) { $search.Left = [Math]::Max(22, $main.ClientSize.Width - $search.Width - 22) } })
-$form.Add_FormClosed({ $xTimer.Stop(); $xTimer.Dispose() })
-$folderBtn.Add_Click({
-    $path = Join-Path $env:USERPROFILE 'Downloads\TraceX'
-    if (-not (Test-Path -LiteralPath $path)) { New-Item -ItemType Directory -Path $path -Force | Out-Null }
-    Start-Process explorer.exe -ArgumentList "`"$path`""
-})
-Update-ToolList
-[void]$form.ShowDialog()
+# Main window
+$Form=New-Object System.Windows.Forms.Form
+$script:Form=$Form
+$Form.Text='TraceX | Forensic Toolkit'; $Form.Size=[System.Drawing.Size]::new(1220,820); $Form.MinimumSize=[System.Drawing.Size]::new(1020,680)
+$Form.StartPosition='CenterScreen'; $Form.BackColor=[System.Drawing.Color]::FromArgb(244,248,255); $Form.Font=[System.Drawing.Font]::new('Segoe UI',9)
+$Form.MaximizeBox=$true
+$sidebar=New-Object System.Windows.Forms.Panel; $sidebar.Dock='Left'; $sidebar.Width=224; $sidebar.BackColor=[System.Drawing.Color]::White
+$Form.Controls.Add($sidebar)
+$brand=New-Object System.Windows.Forms.Panel; $brand.Location=[System.Drawing.Point]::new(18,18); $brand.Size=[System.Drawing.Size]::new(188,82); $sidebar.Controls.Add($brand)
+$xLabel=New-Object System.Windows.Forms.Label; $xLabel.Text='X'; $xLabel.Font=[System.Drawing.Font]::new('Segoe UI Black',42,[System.Drawing.FontStyle]::Bold); $xLabel.ForeColor=[System.Drawing.Color]::FromArgb(23,105,210); $xLabel.Location=[System.Drawing.Point]::new(0,0); $xLabel.Size=[System.Drawing.Size]::new(62,60); $xLabel.TextAlign='MiddleCenter'; $brand.Controls.Add($xLabel)
+$brandTitle=New-Object System.Windows.Forms.Label; $brandTitle.Text='TRACEX'; $brandTitle.Font=[System.Drawing.Font]::new('Segoe UI',20,[System.Drawing.FontStyle]::Bold); $brandTitle.ForeColor=[System.Drawing.Color]::FromArgb(23,105,210); $brandTitle.Location=[System.Drawing.Point]::new(63,11); $brandTitle.Size=[System.Drawing.Size]::new(120,35); $brand.Controls.Add($brandTitle)
+$brandSub=New-Object System.Windows.Forms.Label; $brandSub.Text='FORENSIC TOOLKIT'; $brandSub.Font=[System.Drawing.Font]::new('Segoe UI',7,[System.Drawing.FontStyle]::Bold); $brandSub.ForeColor=[System.Drawing.Color]::FromArgb(116,137,165); $brandSub.Location=[System.Drawing.Point]::new(67,43); $brandSub.Size=[System.Drawing.Size]::new(120,20); $brand.Controls.Add($brandSub)
+$navTitle=New-Object System.Windows.Forms.Label; $navTitle.Text='LIBRARY'; $navTitle.Font=[System.Drawing.Font]::new('Segoe UI',8,[System.Drawing.FontStyle]::Bold); $navTitle.ForeColor=[System.Drawing.Color]::FromArgb(130,148,174); $navTitle.Location=[System.Drawing.Point]::new(20,115); $navTitle.Size=[System.Drawing.Size]::new(180,20); $sidebar.Controls.Add($navTitle)
+$navPanel=New-Object System.Windows.Forms.FlowLayoutPanel; $navPanel.Location=[System.Drawing.Point]::new(12,140); $navPanel.Size=[System.Drawing.Size]::new(200,510); $navPanel.FlowDirection='TopDown'; $navPanel.WrapContents=$false; $navPanel.AutoScroll=$true; $sidebar.Controls.Add($navPanel)
+$foot=New-Object System.Windows.Forms.Label; $foot.Text='TraceX  •  PowerShell Edition'; $foot.ForeColor=[System.Drawing.Color]::FromArgb(120,139,165); $foot.Font=[System.Drawing.Font]::new('Segoe UI',8); $foot.Location=[System.Drawing.Point]::new(18,760); $foot.Size=[System.Drawing.Size]::new(195,22); $sidebar.Controls.Add($foot)
+$main=New-Object System.Windows.Forms.Panel; $main.Dock='Fill'; $main.Padding=[System.Windows.Forms.Padding]::new(26,20,24,16); $main.BackColor=[System.Drawing.Color]::FromArgb(244,248,255); $Form.Controls.Add($main)
+$Form.Controls.SetChildIndex($sidebar,0)
+$header=New-Object System.Windows.Forms.Panel; $header.Dock='Top'; $header.Height=94; $main.Controls.Add($header)
+$script:PageTitle=New-Object System.Windows.Forms.Label; $script:PageTitle.Text='All tools'; $script:PageTitle.Font=[System.Drawing.Font]::new('Segoe UI',21,[System.Drawing.FontStyle]::Bold); $script:PageTitle.ForeColor=[System.Drawing.Color]::FromArgb(23,43,77); $script:PageTitle.Location=[System.Drawing.Point]::new(0,0); $script:PageTitle.Size=[System.Drawing.Size]::new(500,38); $header.Controls.Add($script:PageTitle)
+$script:PageSubtitle=New-Object System.Windows.Forms.Label; $script:PageSubtitle.Text='Choose a tool to download and open it.'; $script:PageSubtitle.Font=[System.Drawing.Font]::new('Segoe UI',9); $script:PageSubtitle.ForeColor=[System.Drawing.Color]::FromArgb(96,119,151); $script:PageSubtitle.Location=[System.Drawing.Point]::new(2,42); $script:PageSubtitle.Size=[System.Drawing.Size]::new(470,25); $header.Controls.Add($script:PageSubtitle)
+$script:SearchBox=New-Object System.Windows.Forms.TextBox; $script:SearchBox.Font=[System.Drawing.Font]::new('Segoe UI',10); $script:SearchBox.Location=[System.Drawing.Point]::new(650,8); $script:SearchBox.Size=[System.Drawing.Size]::new(286,32); $script:SearchBox.Anchor='Top,Right'; $script:SearchBox.BorderStyle='FixedSingle'; $script:SearchBox.ForeColor=[System.Drawing.Color]::FromArgb(23,43,77); $script:SearchBox.Text=''; $header.Controls.Add($script:SearchBox)
+$searchHint=New-Object System.Windows.Forms.Label; $searchHint.Text='SEARCH TOOLS'; $searchHint.Font=[System.Drawing.Font]::new('Segoe UI',7,[System.Drawing.FontStyle]::Bold); $searchHint.ForeColor=[System.Drawing.Color]::FromArgb(111,132,161); $searchHint.Location=[System.Drawing.Point]::new(650,44); $searchHint.Size=[System.Drawing.Size]::new(286,18); $searchHint.TextAlign='TopRight'; $searchHint.Anchor='Top,Right'; $header.Controls.Add($searchHint)
+$script:CountLabel=New-Object System.Windows.Forms.Label; $script:CountLabel.Text=''; $script:CountLabel.Font=[System.Drawing.Font]::new('Segoe UI',8,[System.Drawing.FontStyle]::Bold); $script:CountLabel.ForeColor=[System.Drawing.Color]::FromArgb(23,105,210); $script:CountLabel.Location=[System.Drawing.Point]::new(0,75); $script:CountLabel.Size=[System.Drawing.Size]::new(180,18); $header.Controls.Add($script:CountLabel)
+$script:CardsPanel=New-Object System.Windows.Forms.FlowLayoutPanel; $script:CardsPanel.Dock='Fill'; $script:CardsPanel.AutoScroll=$true; $script:CardsPanel.WrapContents=$true; $script:CardsPanel.FlowDirection='LeftToRight'; $script:CardsPanel.Padding=[System.Windows.Forms.Padding]::new(0,4,0,12); $main.Controls.Add($script:CardsPanel)
+$bottom=New-Object System.Windows.Forms.Panel; $bottom.Dock='Bottom'; $bottom.Height=34; $main.Controls.Add($bottom)
+$main.Controls.SetChildIndex($header,0); $main.Controls.SetChildIndex($bottom,1); $main.Controls.SetChildIndex($script:CardsPanel,2)
+$script:StatusLabel=New-Object System.Windows.Forms.Label; $script:StatusLabel.Text='Ready'; $script:StatusLabel.Dock='Fill'; $script:StatusLabel.ForeColor=[System.Drawing.Color]::FromArgb(96,119,151); $script:StatusLabel.TextAlign='MiddleLeft'; $bottom.Controls.Add($script:StatusLabel)
+$script:ActivityList=New-Object System.Windows.Forms.ListBox; $script:ActivityList.Visible=$false
+
+foreach ($cat in $Categories) {
+    $nav=New-Object System.Windows.Forms.Button; $nav.Text=if ($cat -eq 'All') {'  ◈   All tools'} else {"  ›   $cat"}; $nav.Tag=$cat; $nav.Width=184; $nav.Height=38; $nav.Margin=[System.Windows.Forms.Padding]::new(0,2,0,3)
+    $nav.FlatStyle='Flat'; $nav.FlatAppearance.BorderSize=0; $nav.TextAlign='MiddleLeft'; $nav.Font=[System.Drawing.Font]::new('Segoe UI',9,[System.Drawing.FontStyle]::Semibold); $nav.BackColor=[System.Drawing.Color]::White; $nav.ForeColor=[System.Drawing.Color]::FromArgb(55,78,109); $nav.Cursor=[System.Windows.Forms.Cursors]::Hand
+    $categoryCopy=$cat
+    $navHandler={ $script:CurrentCategory=$categoryCopy; Render-Tools }.GetNewClosure()
+    $nav.Add_Click($navHandler)
+    [void]$navPanel.Controls.Add($nav)
+}
+$script:SearchBox.Add_TextChanged({ Render-Tools })
+# Animated X logo
+$spinTimer=New-Object System.Windows.Forms.Timer; $spinTimer.Interval=55
+$script:Angle=0
+$spinTimer.Add_Tick({ $script:Angle=($script:Angle+5)%360; $xLabel.Text='X'; $xLabel.ForeColor=if ($script:Angle -lt 180) {[System.Drawing.Color]::FromArgb(23,105,210)} else {[System.Drawing.Color]::FromArgb(72,145,230)}; $xLabel.Left=([int](2*[Math]::Sin($script:Angle*[Math]::PI/180))) })
+$Form.Add_Shown({ $spinTimer.Start(); Render-Tools; Add-Activity("TraceX ready. $($Tools.Count) tools in the catalogue.") })
+$Form.Add_FormClosed({ $spinTimer.Stop() })
+[void]$Form.ShowDialog()
