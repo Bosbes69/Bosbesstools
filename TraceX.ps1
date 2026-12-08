@@ -1,4 +1,4 @@
-﻿# TraceX - redesigned menu (PowerShell WPF)
+# TraceX - redesigned menu (PowerShell WPF)
 # Safe local UI: does not download or execute remote scripts.
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -83,7 +83,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
         </Grid.RowDefinitions>
         <StackPanel Grid.Row="0" Margin="2,6,0,28">
           <TextBlock Text="TraceX" FontSize="31" FontWeight="Bold" Foreground="#5AB8FF"/>
-          <TextBlock Text="BLUE • WHITE • CUSTOM" FontSize="9" CharacterSpacing="1.6"
+          <TextBlock Text="BLUE • WHITE • CUSTOM" FontSize="9"
                      Foreground="#7196BC" Margin="2,3,0,0"/>
         </StackPanel>
         <StackPanel Grid.Row="1">
@@ -210,7 +210,13 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 "@
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
-$window = [Windows.Markup.XamlReader]::Load($reader)
+try {
+    $window = [Windows.Markup.XamlReader]::Load($reader)
+}
+catch {
+    Write-Host "TraceX kon het venster niet laden: $($_.Exception.Message)" -ForegroundColor Red
+    throw
+}
 
 function Find-Control([string]$name) { $window.FindName($name) }
 
