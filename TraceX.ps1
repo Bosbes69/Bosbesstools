@@ -267,6 +267,7 @@ Add-Type -AssemblyName System.Drawing
 
 $script:CurrentCategory = 'All tools'
 $script:ToolCards = @()
+$script:CardAnimations = @()
 $script:StatusLabel = $null
 
 $C = @{
@@ -301,8 +302,8 @@ function New-TXButton([string]$Text,[int]$Width=150) {
     $b.BackColor=$C.Blue; $b.ForeColor=$C.White
     $b.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Bold)
     $b.Cursor=[Windows.Forms.Cursors]::Hand
-    $b.Add_MouseEnter({param($s,$e) $s.BackColor=$C.BlueHover}.GetNewClosure())
-    $b.Add_MouseLeave({param($s,$e) $s.BackColor=$C.Blue}.GetNewClosure())
+    $b.Add_MouseEnter({param($s,$e) $s.Tag='hover'; $s.BackColor=$C.BlueHover}.GetNewClosure())
+    $b.Add_MouseLeave({param($s,$e) $s.Tag=$null; $s.BackColor=$C.Blue}.GetNewClosure())
     return $b
 }
 function Set-TXStatus([string]$Message) {
@@ -325,7 +326,7 @@ $form.Opacity=0
 # Fixed sidebar + manually positioned content avoids the old overlapping/docked layout.
 $sidebar=New-Object Windows.Forms.Panel
 $sidebar.Location=New-Object Drawing.Point(0,0)
-$sidebar.Size=New-Object Drawing.Size(248,$form.ClientSize.Height)
+$sidebar.Size=New-Object Drawing.Size(264,$form.ClientSize.Height)
 $sidebar.Anchor='Top,Bottom,Left'
 $sidebar.BackColor=$C.Side
 $form.Controls.Add($sidebar)
@@ -371,8 +372,8 @@ $aboutBtn.Add_Click({[void][Windows.Forms.MessageBox]::Show('TraceX its a ss too
 $sidebar.Controls.Add($aboutBtn)
 
 $main=New-Object Windows.Forms.Panel
-$main.Location=New-Object Drawing.Point(248,0)
-$main.Size=New-Object Drawing.Size(($form.ClientSize.Width-248),$form.ClientSize.Height)
+$main.Location=New-Object Drawing.Point(264,0)
+$main.Size=New-Object Drawing.Size(($form.ClientSize.Width-264),$form.ClientSize.Height)
 $main.Anchor='Top,Bottom,Left,Right'
 $main.BackColor=$C.Bg
 $form.Controls.Add($main)
@@ -383,11 +384,11 @@ $top.Location=New-Object Drawing.Point(0,0); $top.Size=New-Object Drawing.Size($
 $top.Anchor='Top,Left,Right'; $top.BackColor=$C.Panel
 $main.Controls.Add($top)
 $eyebrow=New-TXLabel 'TRACE X  /  TOOL LIBRARY' 8 $C.Cyan $true
-$eyebrow.Location=New-Object Drawing.Point(30,17); $top.Controls.Add($eyebrow)
+$eyebrow.Location=New-Object Drawing.Point(40,17); $top.Controls.Add($eyebrow)
 $heading=New-TXLabel 'All tools' 25 $C.White $true
-$heading.Location=New-Object Drawing.Point(28,38); $top.Controls.Add($heading)
+$heading.Location=New-Object Drawing.Point(38,38); $top.Controls.Add($heading)
 $sub=New-TXLabel 'Browse, download and launch trusted forensic utilities.' 9 $C.Muted
-$sub.Location=New-Object Drawing.Point(31,82); $top.Controls.Add($sub)
+$sub.Location=New-Object Drawing.Point(41,82); $top.Controls.Add($sub)
 
 $search=New-Object Windows.Forms.TextBox
 $search.Location=New-Object Drawing.Point(0,0); $search.Size=New-Object Drawing.Size(300,34)
@@ -403,7 +404,7 @@ $top.Controls.Add($count)
 
 # Small overview strip
 $overview=New-Object Windows.Forms.Panel
-$overview.Location=New-Object Drawing.Point(28,132); $overview.Size=New-Object Drawing.Size(600,65)
+$overview.Location=New-Object Drawing.Point(40,132); $overview.Size=New-Object Drawing.Size(600,65)
 $overview.BackColor=$C.Panel; $overview.Anchor='Top,Left'
 $main.Controls.Add($overview)
 $toolCount=New-TXLabel ([string]$ToolData.Count) 19 $C.White $true
@@ -416,11 +417,11 @@ $catCaption=New-TXLabel 'CATEGORIES' 8 $C.Muted $true
 $catCaption.Location=New-Object Drawing.Point(351,17); $overview.Controls.Add($catCaption)
 
 $list=New-Object Windows.Forms.FlowLayoutPanel
-$list.Location=New-Object Drawing.Point(28,214)
-$list.Size=New-Object Drawing.Size(($main.ClientSize.Width-56),($main.ClientSize.Height-270))
+$list.Location=New-Object Drawing.Point(40,214)
+$list.Size=New-Object Drawing.Size(($main.ClientSize.Width-80),($main.ClientSize.Height-270))
 $list.Anchor='Top,Bottom,Left,Right'
 $list.AutoScroll=$true; $list.WrapContents=$true; $list.FlowDirection='LeftToRight'
-$list.BackColor=$C.Bg; $list.Padding=New-Object Windows.Forms.Padding(0,0,10,12)
+$list.BackColor=$C.Bg; $list.Padding=New-Object Windows.Forms.Padding(10,8,18,16)
 $main.Controls.Add($list)
 
 $footer=New-Object Windows.Forms.Panel
@@ -428,6 +429,7 @@ $footer.Location=New-Object Drawing.Point(0,($main.ClientSize.Height-42))
 $footer.Size=New-Object Drawing.Size($main.ClientSize.Width,42)
 $footer.Anchor='Bottom,Left,Right'; $footer.BackColor=$C.Panel
 $main.Controls.Add($footer)
+$sidebar.BringToFront()
 $script:StatusLabel=New-TXLabel '●  Ready — TraceX library loaded' 8 $C.Green
 $script:StatusLabel.Location=New-Object Drawing.Point(29,13); $footer.Controls.Add($script:StatusLabel)
 $footerNote=New-TXLabel 'Downloads are saved in  %LOCALAPPDATA%\TraceX\Tools' 8 $C.Muted
@@ -435,12 +437,12 @@ $footerNote.Anchor='Right,Top'; $footer.Controls.Add($footerNote)
 
 function Update-TraceXLayout {
     $sidebar.Height=$form.ClientSize.Height
-    $main.Location=New-Object Drawing.Point(248,0)
-    $main.Size=New-Object Drawing.Size(($form.ClientSize.Width-248),$form.ClientSize.Height)
+    $main.Location=New-Object Drawing.Point(264,0)
+    $main.Size=New-Object Drawing.Size(($form.ClientSize.Width-264),$form.ClientSize.Height)
     $top.Width=$main.ClientSize.Width
     $search.Location=New-Object Drawing.Point(($top.ClientSize.Width-350),42)
     $count.Location=New-Object Drawing.Point(($top.ClientSize.Width-350),82)
-    $list.Size=New-Object Drawing.Size(($main.ClientSize.Width-56),($main.ClientSize.Height-270))
+    $list.Size=New-Object Drawing.Size(($main.ClientSize.Width-80),($main.ClientSize.Height-270))
     $footer.Location=New-Object Drawing.Point(0,($main.ClientSize.Height-42)); $footer.Width=$main.ClientSize.Width
     $aboutBtn.Location=New-Object Drawing.Point(13,($sidebar.ClientSize.Height-55))
     $footerNote.Location=New-Object Drawing.Point([Math]::Max(300,($footer.ClientSize.Width-410)),13)
@@ -455,19 +457,19 @@ function Show-Category([string]$category) {
     $script:CurrentCategory=$category
     $heading.Text=$category
     Set-ActiveNav $category
-    $list.SuspendLayout(); $list.Controls.Clear(); $script:ToolCards=@()
+    $list.SuspendLayout(); $list.Controls.Clear(); $script:ToolCards=@(); $script:CardAnimations=@()
     $query=$search.Text.Trim()
     $items=@($ToolData | Where-Object {
         ($category -eq 'All tools' -or $_.Category -eq $category) -and
         ($query -eq '' -or $query -eq 'Search tools...' -or $_.Name -like "*$query*" -or $_.Desc -like "*$query*")
     } | Sort-Object Category,Name)
-    $availableWidth=[Math]::Max(700,$list.ClientSize.Width-30)
+    $availableWidth=[Math]::Max(700,$list.ClientSize.Width-58)
     $columns=[Math]::Max(1,[Math]::Min(3,[Math]::Floor($availableWidth/360)))
     $cardWidth=[Math]::Max(280,[Math]::Floor(($availableWidth-($columns*16))/$columns))
     foreach($tool in $items){
         $card=New-Object Windows.Forms.Panel
-        $card.Size=New-Object Drawing.Size($cardWidth,142)
-        $card.Margin=New-Object Windows.Forms.Padding(0,0,16,16)
+        $card.Size=New-Object Drawing.Size($cardWidth,8)
+        $card.Margin=New-Object Windows.Forms.Padding(0,0,20,18)
         $card.BackColor=$C.Card
         $card.Tag=$tool
         $card.Add_Paint({param($sender,$e) $pen=New-Object Drawing.Pen($C.Border,1); $e.Graphics.DrawRectangle($pen,0,0,($sender.Width-1),($sender.Height-1)); $pen.Dispose()}.GetNewClosure())
@@ -488,7 +490,7 @@ function Show-Category([string]$category) {
         $selected=$tool
         $run.Add_Click({Invoke-TraceXTool $selected}.GetNewClosure())
         $card.Controls.Add($run)
-        $list.Controls.Add($card); $script:ToolCards += $card
+        $list.Controls.Add($card); $script:ToolCards += $card; $script:CardAnimations += @{Control=$card;TargetHeight=142}
     }
     $count.Text=('{0} tools shown' -f $items.Count)
     $sub.Text=if($category -eq 'All tools'){'Search the full library or choose a category from the left.'}else{"Browse $category tools — download and launch from this screen."}
@@ -498,15 +500,39 @@ function Show-Category([string]$category) {
 # Responsive card reflow when the window changes size.
 $form.Add_Resize({Update-TraceXLayout}.GetNewClosure())
 $form.Add_ResizeEnd({Update-TraceXLayout; if($script:CurrentCategory){Show-Category $script:CurrentCategory}}.GetNewClosure())
-# Gentle fade-in and animated accent pulse; buttons also animate on hover.
-$anim=New-Object Windows.Forms.Timer; $anim.Interval=25
-$script:fade=0; $script:pulse=0; $script:pulseDir=1
+# Visible animations: window fade-in, staggered expanding cards, pulsing buttons and brand glow.
+$anim=New-Object Windows.Forms.Timer; $anim.Interval=16
+$script:fade=0; $script:pulse=0; $script:pulseDir=1; $script:animFrame=0
 $anim.Add_Tick({
-    if($script:fade -lt 100){$script:fade=[Math]::Min(100,$script:fade+8);$form.Opacity=$script:fade/100.0}
-    $script:pulse += 3*$script:pulseDir
-    if($script:pulse -ge 30){$script:pulse=30;$script:pulseDir=-1}
+    $script:animFrame++
+    if($script:fade -lt 100){$script:fade=[Math]::Min(100,$script:fade+5);$form.Opacity=$script:fade/100.0}
+    $script:pulse += 4*$script:pulseDir
+    if($script:pulse -ge 36){$script:pulse=36;$script:pulseDir=-1}
     if($script:pulse -le 0){$script:pulse=0;$script:pulseDir=1}
-    $brand.ForeColor=[Drawing.Color]::FromArgb(34+$script:pulse,151+$script:pulse,255)
+    $brand.ForeColor=[Drawing.Color]::FromArgb(34+$script:pulse,151+[int]($script:pulse*.55),255)
+    # Cards visibly unfold in sequence when the page loads or the category changes.
+    for($i=0; $i -lt $script:CardAnimations.Count; $i++){
+        $entry=$script:CardAnimations[$i]
+        if($script:animFrame -ge ($i*2)){
+            $ctl=$entry.Control
+            if($ctl -and -not $ctl.IsDisposed -and $ctl.Height -lt $entry.TargetHeight){
+                $ctl.Height=[Math]::Min($entry.TargetHeight,$ctl.Height+12)
+                if($ctl.Height -ge $entry.TargetHeight){$ctl.Refresh()}
+            }
+        }
+    }
+    # Soft breathing animation on all primary action buttons.
+    $mix=($script:pulse/36.0)
+    $r=[int](34+(83-34)*$mix); $g=[int](151+(181-151)*$mix); $b=[int](255)
+    foreach($card in $script:ToolCards){
+        if($card -and -not $card.IsDisposed){
+            foreach($control in $card.Controls){
+                if($control -is [Windows.Forms.Button] -and $control.Tag -ne 'hover'){
+                    if(-not $control.Focused){$control.BackColor=[Drawing.Color]::FromArgb($r,$g,$b)}
+                }
+            }
+        }
+    }
 }.GetNewClosure())
 $form.Add_Shown({Update-TraceXLayout; Show-Category 'All tools'; $anim.Start()}.GetNewClosure())
 $form.Add_FormClosed({$anim.Stop();$anim.Dispose()}.GetNewClosure())
