@@ -4,6 +4,17 @@
 
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 5) { throw 'TraceX requires Windows PowerShell 5.1 or newer.' }
+
+# WinForms needs an STA thread. If started from a non-STA host, relaunch this same PS1 in STA.
+if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
+    if ([string]::IsNullOrWhiteSpace($PSCommandPath)) {
+        throw 'Save TraceX.ps1 to disk, then run it with Windows PowerShell.'
+    }
+    $quotedScript = '"{0}"' -f $PSCommandPath
+    Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-STA','-File',$quotedScript)
+    exit
+}
+
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
