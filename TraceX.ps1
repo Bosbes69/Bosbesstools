@@ -1,5 +1,5 @@
-# TraceX - Button Grid Edition
-# Start with: powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File ".\TraceX_ButtonGrid.ps1"
+# TraceX - Full UI Redesign
+# Start from CMD: powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File .\TraceX_Full_Redesign.ps1
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $tools = @(
@@ -89,34 +89,132 @@ $tools = @(
 @{N='LastActivityView';C='NirSoft';U='https://www.nirsoft.net/utils/lastactivityview.zip'}
 )
 
+
 [xml]$xaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="TraceX" Height="780" Width="1120" MinHeight="620" MinWidth="900" WindowStartupLocation="CenterScreen" Background="#0B1020" Foreground="#F3F6FF" FontFamily="Segoe UI">
- <Grid Margin="22"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <Grid Grid.Row="0" Margin="0,0,0,18"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="TRACEX" FontSize="30" FontWeight="Bold" Foreground="#78AFFF"/><TextBlock Text="Screenshare tools launcher" FontSize="13" Foreground="#8D9AB5" Margin="2,2,0,0"/></StackPanel><Border Grid.Column="1" Background="#121D35" CornerRadius="10" Padding="14,8" VerticalAlignment="Center"><TextBlock Text="BUTTON GRID EDITION" Foreground="#9CC5FF" FontSize="11" FontWeight="SemiBold"/></Border></Grid>
-  <Grid Grid.Row="1" Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="210"/></Grid.ColumnDefinitions><TextBlock Text="TOOLS LIBRARY" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/><TextBox x:Name="SearchBox" Grid.Column="1" Height="34" Padding="10,6" Background="#151F35" Foreground="White" BorderBrush="#2D4165" CaretBrush="White" VerticalContentAlignment="Center" FontSize="12"/></Grid>
-  <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="ToolGroups"/></ScrollViewer>
-  <DockPanel Grid.Row="3" Margin="0,14,0,0"><TextBlock x:Name="StatusText" Text="Ready" Foreground="#8493AE" FontSize="11" VerticalAlignment="Center"/><TextBlock Text="TraceX" Foreground="#5E7194" FontSize="11" DockPanel.Dock="Right"/></DockPanel>
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="TraceX" Height="800" Width="1180" MinHeight="650" MinWidth="980" WindowStartupLocation="CenterScreen" Background="#090F1D" Foreground="#F3F6FF" FontFamily="Segoe UI">
+ <Grid>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Grid.Column="0" Background="#0D1729" BorderBrush="#1C2A42" BorderThickness="0,0,1,0">
+   <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Top" Margin="4,12,4,28">
+     <TextBlock Text="TRACEX" FontSize="27" FontWeight="Bold" Foreground="#78AFFF"/>
+     <TextBlock Text="SCREENSHARE TOOLKIT" FontSize="9" Foreground="#7F91AE" Margin="2,4,0,0"/>
+    </StackPanel>
+    <StackPanel x:Name="NavPanel" DockPanel.Dock="Top"/>
+    <StackPanel DockPanel.Dock="Bottom" Margin="4,0,4,10">
+     <Border Background="#14233A" CornerRadius="9" Padding="10">
+      <StackPanel><TextBlock Text="TRACEX STATUS" FontSize="10" FontWeight="Bold" Foreground="#85B8FF"/><TextBlock Text="Ready to use" FontSize="12" Margin="0,5,0,0" Foreground="#D7E4F8"/></StackPanel>
+     </Border>
+     <TextBlock Text="TraceX • PowerShell Edition" Foreground="#62738E" FontSize="10" Margin="2,12,0,0"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Column="1" Margin="26,22,26,18">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid Grid.Row="0" Margin="0,0,0,18">
+    <StackPanel><TextBlock x:Name="PageTitle" Text="Dashboard" FontSize="25" FontWeight="Bold"/><TextBlock x:Name="PageSubtitle" Text="Welcome back to TraceX" Foreground="#8D9AB5" FontSize="12" Margin="1,4,0,0"/></StackPanel>
+    <Border HorizontalAlignment="Right" Background="#14233A" CornerRadius="8" Padding="12,7"><TextBlock Text="BLUE / DARK THEME" Foreground="#9CC5FF" FontSize="10" FontWeight="SemiBold"/></Border>
+   </Grid>
+   <Grid Grid.Row="1">
+    <Grid x:Name="DashboardPage" Visibility="Visible">
+     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+      <Border Background="#11213A" CornerRadius="14" Padding="22" Margin="0,0,0,16">
+       <StackPanel><TextBlock Text="Welcome to TraceX" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF"/><TextBlock Text="Your tools, organized in one place." Foreground="#A7B8D2" FontSize="13" Margin="0,7,0,16"/><Button x:Name="GoToolsButton" Content="OPEN TOOLS  →" Width="155" Height="38" HorizontalAlignment="Left" Background="#3478D4" Foreground="White" BorderThickness="0" FontWeight="Bold" Cursor="Hand"/></StackPanel>
+      </Border>
+      <UniformGrid Columns="3" Margin="0,0,0,16">
+       <Border Background="#111D31" CornerRadius="10" Padding="15" Margin="0,0,10,0"><StackPanel><TextBlock Text="TOOLS" Foreground="#8DA2C2" FontSize="10"/><TextBlock x:Name="ToolCount" Text="0" FontSize="25" FontWeight="Bold" Foreground="#80B6FF" Margin="0,5,0,0"/></StackPanel></Border>
+       <Border Background="#111D31" CornerRadius="10" Padding="15" Margin="0,0,10,0"><StackPanel><TextBlock Text="CATEGORIES" Foreground="#8DA2C2" FontSize="10"/><TextBlock x:Name="CategoryCount" Text="0" FontSize="25" FontWeight="Bold" Foreground="#80B6FF" Margin="0,5,0,0"/></StackPanel></Border>
+       <Border Background="#111D31" CornerRadius="10" Padding="15"><StackPanel><TextBlock Text="SESSION" Foreground="#8DA2C2" FontSize="10"/><TextBlock Text="Active" FontSize="25" FontWeight="Bold" Foreground="#80B6FF" Margin="0,5,0,0"/></StackPanel></Border>
+      </UniformGrid>
+      <TextBlock Text="QUICK ACCESS" Foreground="#91A7C8" FontSize="11" FontWeight="Bold" Margin="2,4,0,10"/>
+      <WrapPanel>
+       <Button x:Name="QuickSearchButton" Content="SEARCH TOOLS" Width="150" Height="42" Margin="0,0,10,10" Background="#1B3455" Foreground="White" BorderBrush="#355C8C" Cursor="Hand"/>
+       <Button x:Name="QuickActivityButton" Content="VIEW ACTIVITY" Width="150" Height="42" Margin="0,0,10,10" Background="#1B3455" Foreground="White" BorderBrush="#355C8C" Cursor="Hand"/>
+      </WrapPanel>
+     </StackPanel></ScrollViewer>
+    </Grid>
+    <Grid x:Name="ToolsPage" Visibility="Collapsed">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <Grid Grid.Row="0" Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="230"/></Grid.ColumnDefinitions><TextBlock Text="Browse the available tools by category." Foreground="#8D9AB5" VerticalAlignment="Center"/><TextBox x:Name="SearchBox" Grid.Column="1" Height="34" Padding="10,6" Background="#151F35" Foreground="White" BorderBrush="#2D4165" CaretBrush="White" VerticalContentAlignment="Center"/></Grid>
+     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ToolGroups"/></ScrollViewer>
+    </Grid>
+    <Grid x:Name="ActivityPage" Visibility="Collapsed">
+     <StackPanel><TextBlock Text="RECENT ACTIVITY" FontSize="13" FontWeight="Bold" Foreground="#91A7C8" Margin="0,0,0,10"/><Border Background="#111D31" CornerRadius="10" Padding="14"><ScrollViewer MaxHeight="540"><StackPanel x:Name="ActivityList"><TextBlock Text="No tools opened yet." Foreground="#91A0B8"/></StackPanel></ScrollViewer></Border></StackPanel>
+    </Grid>
+    <Grid x:Name="SettingsPage" Visibility="Collapsed">
+     <StackPanel><TextBlock Text="APP SETTINGS" FontSize="13" FontWeight="Bold" Foreground="#91A7C8" Margin="0,0,0,12"/>
+      <Border Background="#111D31" CornerRadius="10" Padding="16" Margin="0,0,0,12"><DockPanel><StackPanel><TextBlock Text="Button animations" FontWeight="SemiBold"/><TextBlock Text="Hover highlight on tool buttons" Foreground="#8798B3" FontSize="11" Margin="0,4,0,0"/></StackPanel><CheckBox x:Name="AnimationToggle" IsChecked="True" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="White"/></DockPanel></Border>
+      <Border Background="#111D31" CornerRadius="10" Padding="16"><StackPanel><TextBlock Text="About TraceX" FontWeight="SemiBold"/><TextBlock Text="TraceX its a ss tool to chatch cheaters" Foreground="#A6B5CC" FontSize="12" Margin="0,7,0,0"/><TextBlock Text="PowerShell WPF • Button grid interface" Foreground="#7185A4" FontSize="10" Margin="0,5,0,0"/></StackPanel></Border>
+     </StackPanel>
+    </Grid>
+   </Grid>
+   <DockPanel Grid.Row="2" Margin="0,14,0,0"><TextBlock x:Name="StatusText" Text="Ready" Foreground="#8493AE" FontSize="11" VerticalAlignment="Center"/><TextBlock Text="TraceX" Foreground="#5E7194" FontSize="11" DockPanel.Dock="Right"/></DockPanel>
+  </Grid>
  </Grid>
 </Window>
 '@
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
+$navPanel = $window.FindName('NavPanel')
 $groupsPanel = $window.FindName('ToolGroups')
 $searchBox = $window.FindName('SearchBox')
 $statusText = $window.FindName('StatusText')
+$pages = @{
+    Dashboard = $window.FindName('DashboardPage')
+    Tools = $window.FindName('ToolsPage')
+    Activity = $window.FindName('ActivityPage')
+    Settings = $window.FindName('SettingsPage')
+}
+$activityList = $window.FindName('ActivityList')
+$activity = New-Object System.Collections.Generic.List[string]
 
+function Show-Page([string]$name) {
+    foreach ($key in $pages.Keys) { $pages[$key].Visibility = 'Collapsed' }
+    $pages[$name].Visibility = 'Visible'
+    $window.FindName('PageTitle').Text = $name
+    $window.FindName('PageSubtitle').Text = switch ($name) {
+        'Dashboard' { 'Welcome back to TraceX' }
+        'Tools' { 'Browse and launch your tools' }
+        'Activity' { 'See which tool pages you opened' }
+        'Settings' { 'Customize your TraceX experience' }
+    }
+    foreach ($child in $navPanel.Children) {
+        if ($child.Tag -eq $name) { $child.Background = '#244A78' } else { $child.Background = '#0D1729' }
+    }
+}
+foreach ($name in @('Dashboard','Tools','Activity','Settings')) {
+    $nav = New-Object Windows.Controls.Button
+    $nav.Content = "   $name"; $nav.Tag = $name; $nav.Height = 42; $nav.Margin = '0,0,0,7'
+    $nav.HorizontalContentAlignment = 'Left'; $nav.Padding = '12,0'
+    $nav.Background = '#0D1729'; $nav.Foreground = '#DCE8FA'; $nav.BorderThickness = 0
+    $nav.FontSize = 13; $nav.Cursor = [Windows.Input.Cursors]::Hand
+    $nav.Add_Click({ Show-Page ([string]$this.Tag) })
+    [void]$navPanel.Children.Add($nav)
+}
 function New-ToolButton($tool) {
     $b = New-Object Windows.Controls.Button
     $b.Content = $tool.N; $b.Tag = $tool; $b.Height = 42; $b.MinWidth = 145
     $b.Margin = '0,0,10,10'; $b.Padding = '10,6'; $b.FontSize = 12; $b.FontWeight = 'SemiBold'
     $b.Foreground = [Windows.Media.Brushes]::White
-    $b.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(24,42,72))
-    $b.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(53,91,145))
-    $b.BorderThickness = '1'; $b.Cursor = [Windows.Input.Cursors]::Hand
-    $b.Add_MouseEnter({ $this.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(38,76,128)) })
-    $b.Add_MouseLeave({ $this.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(24,42,72)) })
-    $b.Add_Click({ $t = $this.Tag; Start-Process $t.U; $statusText.Text = "Opened official page: $($t.N)" })
+    $b.Background = '#182A48'; $b.BorderBrush = '#355B91'; $b.BorderThickness = '1'
+    $b.Cursor = [Windows.Input.Cursors]::Hand
+    $b.Add_MouseEnter({ if ($window.FindName('AnimationToggle').IsChecked) { $this.Background = '#264C80' } })
+    $b.Add_MouseLeave({ $this.Background = '#182A48' })
+    $b.Add_Click({
+        $t = $this.Tag
+        try {
+            Start-Process $t.U
+            $statusText.Text = "Opened official page: $($t.N)"
+            $activity.Insert(0, "$(Get-Date -Format 'HH:mm:ss')  •  $($t.N)")
+            $activityList.Children.Clear()
+            foreach ($entry in $activity) {
+                $line = New-Object Windows.Controls.TextBlock
+                $line.Text = $entry; $line.Foreground = '#C5D3E8'; $line.Margin = '2,5,2,5'
+                [void]$activityList.Children.Add($line)
+            }
+        } catch { $statusText.Text = "Could not open: $($t.N)" }
+    })
     return $b
 }
 function Build-ToolGroups([string]$filter) {
@@ -125,15 +223,24 @@ function Build-ToolGroups([string]$filter) {
     foreach ($category in ($filtered.C | Sort-Object -Unique)) {
         $header = New-Object Windows.Controls.TextBlock
         $header.Text = $category.ToUpper(); $header.FontSize = 13; $header.FontWeight = 'Bold'
-        $header.Foreground = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb(122,174,255))
-        $header.Margin = '2,12,0,9'; [void]$groupsPanel.Children.Add($header)
+        $header.Foreground = '#7AAEFF'; $header.Margin = '2,12,0,9'
+        [void]$groupsPanel.Children.Add($header)
         $wrap = New-Object Windows.Controls.WrapPanel
         foreach ($item in @($filtered | Where-Object C -eq $category)) { [void]$wrap.Children.Add((New-ToolButton $item)) }
         [void]$groupsPanel.Children.Add($wrap)
     }
-    if ($filtered.Count -eq 0) { $empty = New-Object Windows.Controls.TextBlock; $empty.Text = 'No tools found.'; $empty.Margin = '4,20,0,0'; [void]$groupsPanel.Children.Add($empty) }
-    $statusText.Text = "$($filtered.Count) buttons shown - click to open the official page"
+    if ($filtered.Count -eq 0) {
+        $empty = New-Object Windows.Controls.TextBlock; $empty.Text = 'No tools found.'
+        $empty.Foreground = '#C5D3E8'; $empty.Margin = '4,20,0,0'; [void]$groupsPanel.Children.Add($empty)
+    }
+    $statusText.Text = "$($filtered.Count) tools shown • Buttons open official pages"
 }
 $searchBox.Add_TextChanged({ Build-ToolGroups $searchBox.Text.Trim() })
+$window.FindName('GoToolsButton').Add_Click({ Show-Page 'Tools' })
+$window.FindName('QuickSearchButton').Add_Click({ Show-Page 'Tools'; $searchBox.Focus() })
+$window.FindName('QuickActivityButton').Add_Click({ Show-Page 'Activity' })
+$window.FindName('ToolCount').Text = [string]$tools.Count
+$window.FindName('CategoryCount').Text = [string](($tools.C | Sort-Object -Unique).Count)
 Build-ToolGroups ''
+Show-Page 'Dashboard'
 [void]$window.ShowDialog()
