@@ -257,70 +257,260 @@ function Invoke-TraceXTool($tool) {
     }
 }
 
-# Main window
-$form=New-Object System.Windows.Forms.Form
-$form.Text='TraceX'; $form.StartPosition='CenterScreen'; $form.Size=New-Object System.Drawing.Size(1180,780)
-$form.MinimumSize=New-Object System.Drawing.Size(1000,680); $form.BackColor=$C.Bg; $form.ForeColor=$C.White
-$form.Font=New-Object System.Drawing.Font('Segoe UI',9)
-$sidebar=New-Object System.Windows.Forms.Panel; $sidebar.Dock='Left'; $sidebar.Width=225; $sidebar.BackColor=$C.Side
-$form.Controls.Add($sidebar)
-$brand=New-Label 'TraceX' 28 $C.BlueHover $true; $brand.Location=New-Object System.Drawing.Point(22,22); $sidebar.Controls.Add($brand)
-$tag=New-Label 'SCREENSHARE FORENSICS' 8 $C.Muted $true; $tag.Location=New-Object System.Drawing.Point(24,62); $sidebar.Controls.Add($tag)
-$navTitle=New-Label 'LIBRARY' 8 $C.Muted $true; $navTitle.Location=New-Object System.Drawing.Point(24,112); $sidebar.Controls.Add($navTitle)
-$navY=145
-foreach($cat in $Categories){
-    $btn=New-Object System.Windows.Forms.Button; $btn.Text=$cat; $btn.Tag=$cat; $btn.Location=New-Object System.Drawing.Point(14,$navY); $btn.Size=New-Object System.Drawing.Size(195,37)
-    $btn.FlatStyle='Flat'; $btn.FlatAppearance.BorderSize=0; $btn.TextAlign='MiddleLeft'; $btn.Padding=New-Object System.Windows.Forms.Padding(12,0,0,0)
-    $btn.BackColor=$C.Side; $btn.ForeColor=$C.White; $btn.Font=New-Object System.Drawing.Font('Segoe UI',9)
-    $btn.Cursor=[System.Windows.Forms.Cursors]::Hand
-    $btn.Add_MouseEnter({param($sender,$e) $sender.BackColor=[System.Drawing.Color]::FromArgb(23,56,92)}.GetNewClosure())
-    $btn.Add_MouseLeave({param($sender,$e) $sender.BackColor=$C.Side}.GetNewClosure())
-    $btn.Add_Click({param($sender,$e) Show-Category ([string]$sender.Tag)}.GetNewClosure())
-    $sidebar.Controls.Add($btn); $navY+=42
+# TraceX modern interface - one-file build
+# Windows PowerShell 5.1, STA
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+$script:CurrentCategory = 'All tools'
+$script:ToolCards = @()
+$script:StatusLabel = $null
+
+$C = @{
+    Bg = [Drawing.Color]::FromArgb(7, 13, 25)
+    Side = [Drawing.Color]::FromArgb(10, 20, 36)
+    Panel = [Drawing.Color]::FromArgb(13, 26, 45)
+    Card = [Drawing.Color]::FromArgb(17, 34, 57)
+    CardHover = [Drawing.Color]::FromArgb(22, 46, 74)
+    Blue = [Drawing.Color]::FromArgb(34, 151, 255)
+    BlueHover = [Drawing.Color]::FromArgb(83, 181, 255)
+    Cyan = [Drawing.Color]::FromArgb(71, 220, 230)
+    White = [Drawing.Color]::FromArgb(240, 246, 255)
+    Muted = [Drawing.Color]::FromArgb(145, 169, 199)
+    Green = [Drawing.Color]::FromArgb(89, 220, 174)
+    Border = [Drawing.Color]::FromArgb(34, 61, 91)
 }
-$aboutBtn=New-Object System.Windows.Forms.Button; $aboutBtn.Text='About TraceX'; $aboutBtn.Location=New-Object System.Drawing.Point(14,($form.ClientSize.Height-75)); $aboutBtn.Anchor='Left,Bottom'; $aboutBtn.Size=New-Object System.Drawing.Size(195,36)
-$aboutBtn.FlatStyle='Flat'; $aboutBtn.FlatAppearance.BorderSize=0; $aboutBtn.BackColor=$C.Side; $aboutBtn.ForeColor=$C.Muted
-$aboutBtn.Add_Click({[void][System.Windows.Forms.MessageBox]::Show('TraceX its a ss tool to chatch cheaters','About TraceX','OK','Information')})
+
+function New-TXLabel([string]$Text,[single]$Size,[Drawing.Color]$Color,[bool]$Bold=$false) {
+    $l = New-Object Windows.Forms.Label
+    $style = if ($Bold) { [Drawing.FontStyle]::Bold } else { [Drawing.FontStyle]::Regular }
+    $l.Text = $Text
+    $l.Font = New-Object Drawing.Font('Segoe UI',$Size,$style)
+    $l.ForeColor = $Color
+    $l.BackColor = [Drawing.Color]::Transparent
+    $l.AutoSize = $true
+    return $l
+}
+function New-TXButton([string]$Text,[int]$Width=150) {
+    $b = New-Object Windows.Forms.Button
+    $b.Text=$Text; $b.Size=New-Object Drawing.Size($Width,38)
+    $b.FlatStyle='Flat'; $b.FlatAppearance.BorderSize=0
+    $b.BackColor=$C.Blue; $b.ForeColor=$C.White
+    $b.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Bold)
+    $b.Cursor=[Windows.Forms.Cursors]::Hand
+    $b.Add_MouseEnter({param($s,$e) $s.BackColor=$C.BlueHover}.GetNewClosure())
+    $b.Add_MouseLeave({param($s,$e) $s.BackColor=$C.Blue}.GetNewClosure())
+    return $b
+}
+function Set-TXStatus([string]$Message) {
+    if ($script:StatusLabel) { $script:StatusLabel.Text=$Message; $script:StatusLabel.Refresh() }
+}
+
+# Keep the original catalogue and download/launch routines above this UI block.
+
+# Main window
+$form = New-Object Windows.Forms.Form
+$form.Text='TraceX | Screenshare Forensics'
+$form.StartPosition='CenterScreen'
+$form.Size=New-Object Drawing.Size(1440,900)
+$form.MinimumSize=New-Object Drawing.Size(1080,700)
+$form.BackColor=$C.Bg
+$form.ForeColor=$C.White
+$form.Font=New-Object Drawing.Font('Segoe UI',9)
+$form.Opacity=0
+
+# Fixed sidebar + manually positioned content avoids the old overlapping/docked layout.
+$sidebar=New-Object Windows.Forms.Panel
+$sidebar.Location=New-Object Drawing.Point(0,0)
+$sidebar.Size=New-Object Drawing.Size(248,$form.ClientSize.Height)
+$sidebar.Anchor='Top,Bottom,Left'
+$sidebar.BackColor=$C.Side
+$form.Controls.Add($sidebar)
+
+$brand=New-TXLabel 'TraceX' 30 $C.Blue $true
+$brand.Location=New-Object Drawing.Point(24,22)
+$sidebar.Controls.Add($brand)
+$brandSub=New-TXLabel 'SCREENSHARE FORENSICS' 8 $C.Muted $true
+$brandSub.Location=New-Object Drawing.Point(27,68)
+$sidebar.Controls.Add($brandSub)
+$sideLine=New-Object Windows.Forms.Panel
+$sideLine.Location=New-Object Drawing.Point(22,100); $sideLine.Size=New-Object Drawing.Size(202,1); $sideLine.BackColor=$C.Border
+$sidebar.Controls.Add($sideLine)
+$navCaption=New-TXLabel 'LIBRARY' 8 $C.Muted $true
+$navCaption.Location=New-Object Drawing.Point(25,122)
+$sidebar.Controls.Add($navCaption)
+
+$navItems=@('All tools') + $Categories
+$script:NavButtons=@()
+$navY=151
+foreach($cat in $navItems){
+    $nb=New-Object Windows.Forms.Button
+    $nb.Text='   '+$cat; $nb.Tag=$cat
+    $nb.Location=New-Object Drawing.Point(13,$navY)
+    $nb.Size=New-Object Drawing.Size(220,39)
+    $nb.FlatStyle='Flat'; $nb.FlatAppearance.BorderSize=0
+    $nb.TextAlign='MiddleLeft'; $nb.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Semibold)
+    $nb.BackColor=$C.Side; $nb.ForeColor=$C.Muted; $nb.Cursor=[Windows.Forms.Cursors]::Hand
+    $nb.Add_MouseEnter({param($sender,$e) if($sender.Tag -ne $script:CurrentCategory){$sender.BackColor=$C.CardHover;$sender.ForeColor=$C.White}}.GetNewClosure())
+    $nb.Add_MouseLeave({param($sender,$e) if($sender.Tag -ne $script:CurrentCategory){$sender.BackColor=$C.Side;$sender.ForeColor=$C.Muted}}.GetNewClosure())
+    $nb.Add_Click({param($sender,$e) Show-Category ([string]$sender.Tag)}.GetNewClosure())
+    $sidebar.Controls.Add($nb); $script:NavButtons += $nb; $navY+=44
+}
+$aboutBtn=New-Object Windows.Forms.Button
+$aboutBtn.Text='ⓘ   About TraceX'; $aboutBtn.Location=New-Object Drawing.Point(13,0)
+$aboutBtn.Size=New-Object Drawing.Size(220,40); $aboutBtn.Anchor='Left,Bottom'
+$aboutBtn.FlatStyle='Flat'; $aboutBtn.FlatAppearance.BorderSize=0
+$aboutBtn.BackColor=$C.Side; $aboutBtn.ForeColor=$C.Muted
+$aboutBtn.Font=New-Object Drawing.Font('Segoe UI',9)
+$aboutBtn.Add_MouseEnter({$aboutBtn.ForeColor=$C.Cyan}.GetNewClosure())
+$aboutBtn.Add_MouseLeave({$aboutBtn.ForeColor=$C.Muted}.GetNewClosure())
+$aboutBtn.Add_Click({[void][Windows.Forms.MessageBox]::Show('TraceX its a ss tool to chatch cheaters','About TraceX','OK','Information')}.GetNewClosure())
 $sidebar.Controls.Add($aboutBtn)
 
-$main=New-Object System.Windows.Forms.Panel; $main.Dock='Fill'; $main.Padding=New-Object System.Windows.Forms.Padding(28,24,28,18); $main.BackColor=$C.Bg
+$main=New-Object Windows.Forms.Panel
+$main.Location=New-Object Drawing.Point(248,0)
+$main.Size=New-Object Drawing.Size(($form.ClientSize.Width-248),$form.ClientSize.Height)
+$main.Anchor='Top,Bottom,Left,Right'
+$main.BackColor=$C.Bg
 $form.Controls.Add($main)
-$sidebar.BringToFront()
-$heading=New-Label 'Orbdiff' 25 $C.White $true; $heading.Location=New-Object System.Drawing.Point(28,22); $main.Controls.Add($heading)
-$sub=New-Label 'Select a tool to download and launch it locally.' 9 $C.Muted; $sub.Location=New-Object System.Drawing.Point(30,60); $main.Controls.Add($sub)
-$search=New-Object System.Windows.Forms.TextBox; $search.Location=New-Object System.Drawing.Point(30,92); $search.Size=New-Object System.Drawing.Size(340,30); $search.Font=New-Object System.Drawing.Font('Segoe UI',10); $search.BackColor=$C.Card; $search.ForeColor=$C.White; $search.BorderStyle='FixedSingle'; $search.Text='Search tools...'
-$search.Add_GotFocus({param($sender,$e) if($sender.Text -eq 'Search tools...'){$sender.Text=''}})
-$search.Add_LostFocus({param($sender,$e) if([string]::IsNullOrWhiteSpace($sender.Text)){$sender.Text='Search tools...'}})
-$search.Add_TextChanged({if($script:CurrentCategory){Show-Category $script:CurrentCategory}})
-$main.Controls.Add($search)
-$count=New-Label '' 9 $C.Green $true; $count.Location=New-Object System.Drawing.Point(390,100); $main.Controls.Add($count)
-$list=New-Object System.Windows.Forms.FlowLayoutPanel; $list.Location=New-Object System.Drawing.Point(28,140); $list.Size=New-Object System.Drawing.Size(880,530); $list.Anchor='Top,Bottom,Left,Right'; $list.AutoScroll=$true; $list.WrapContents=$true; $list.FlowDirection='LeftToRight'; $list.BackColor=$C.Bg
-$main.Controls.Add($list)
-$script:StatusLabel=New-Label 'Ready • TraceX tool library loaded' 9 $C.Green; $script:StatusLabel.Location=New-Object System.Drawing.Point(30,690); $script:StatusLabel.Anchor='Left,Bottom'; $main.Controls.Add($script:StatusLabel)
 
-function Show-Category([string]$category){
-    $script:CurrentCategory=$category; $heading.Text=$category
+# Header
+$top=New-Object Windows.Forms.Panel
+$top.Location=New-Object Drawing.Point(0,0); $top.Size=New-Object Drawing.Size($main.ClientSize.Width,118)
+$top.Anchor='Top,Left,Right'; $top.BackColor=$C.Panel
+$main.Controls.Add($top)
+$eyebrow=New-TXLabel 'TRACE X  /  TOOL LIBRARY' 8 $C.Cyan $true
+$eyebrow.Location=New-Object Drawing.Point(30,17); $top.Controls.Add($eyebrow)
+$heading=New-TXLabel 'All tools' 25 $C.White $true
+$heading.Location=New-Object Drawing.Point(28,38); $top.Controls.Add($heading)
+$sub=New-TXLabel 'Browse, download and launch trusted forensic utilities.' 9 $C.Muted
+$sub.Location=New-Object Drawing.Point(31,82); $top.Controls.Add($sub)
+
+$search=New-Object Windows.Forms.TextBox
+$search.Location=New-Object Drawing.Point(0,0); $search.Size=New-Object Drawing.Size(300,34)
+$search.Font=New-Object Drawing.Font('Segoe UI',10)
+$search.BackColor=$C.Card; $search.ForeColor=$C.White; $search.BorderStyle='FixedSingle'
+$search.Text='Search tools...'
+$search.Add_GotFocus({if($search.Text -eq 'Search tools...'){$search.Text=''}}.GetNewClosure())
+$search.Add_LostFocus({if([string]::IsNullOrWhiteSpace($search.Text)){$search.Text='Search tools...'}}.GetNewClosure())
+$search.Add_TextChanged({if($script:CurrentCategory){Show-Category $script:CurrentCategory}}.GetNewClosure())
+$top.Controls.Add($search)
+$count=New-TXLabel '' 9 $C.Green $true
+$top.Controls.Add($count)
+
+# Small overview strip
+$overview=New-Object Windows.Forms.Panel
+$overview.Location=New-Object Drawing.Point(28,132); $overview.Size=New-Object Drawing.Size(600,65)
+$overview.BackColor=$C.Panel; $overview.Anchor='Top,Left'
+$main.Controls.Add($overview)
+$toolCount=New-TXLabel ([string]$ToolData.Count) 19 $C.White $true
+$toolCount.Location=New-Object Drawing.Point(16,8); $overview.Controls.Add($toolCount)
+$toolCountCaption=New-TXLabel 'TOOLS IN LIBRARY' 8 $C.Muted $true
+$toolCountCaption.Location=New-Object Drawing.Point(67,17); $overview.Controls.Add($toolCountCaption)
+$catCount=New-TXLabel ([string]$Categories.Count) 19 $C.Cyan $true
+$catCount.Location=New-Object Drawing.Point(300,8); $overview.Controls.Add($catCount)
+$catCaption=New-TXLabel 'CATEGORIES' 8 $C.Muted $true
+$catCaption.Location=New-Object Drawing.Point(351,17); $overview.Controls.Add($catCaption)
+
+$list=New-Object Windows.Forms.FlowLayoutPanel
+$list.Location=New-Object Drawing.Point(28,214)
+$list.Size=New-Object Drawing.Size(($main.ClientSize.Width-56),($main.ClientSize.Height-270))
+$list.Anchor='Top,Bottom,Left,Right'
+$list.AutoScroll=$true; $list.WrapContents=$true; $list.FlowDirection='LeftToRight'
+$list.BackColor=$C.Bg; $list.Padding=New-Object Windows.Forms.Padding(0,0,10,12)
+$main.Controls.Add($list)
+
+$footer=New-Object Windows.Forms.Panel
+$footer.Location=New-Object Drawing.Point(0,($main.ClientSize.Height-42))
+$footer.Size=New-Object Drawing.Size($main.ClientSize.Width,42)
+$footer.Anchor='Bottom,Left,Right'; $footer.BackColor=$C.Panel
+$main.Controls.Add($footer)
+$script:StatusLabel=New-TXLabel '●  Ready — TraceX library loaded' 8 $C.Green
+$script:StatusLabel.Location=New-Object Drawing.Point(29,13); $footer.Controls.Add($script:StatusLabel)
+$footerNote=New-TXLabel 'Downloads are saved in  %LOCALAPPDATA%\TraceX\Tools' 8 $C.Muted
+$footerNote.Anchor='Right,Top'; $footer.Controls.Add($footerNote)
+
+function Update-TraceXLayout {
+    $sidebar.Height=$form.ClientSize.Height
+    $main.Location=New-Object Drawing.Point(248,0)
+    $main.Size=New-Object Drawing.Size(($form.ClientSize.Width-248),$form.ClientSize.Height)
+    $top.Width=$main.ClientSize.Width
+    $search.Location=New-Object Drawing.Point(($top.ClientSize.Width-350),42)
+    $count.Location=New-Object Drawing.Point(($top.ClientSize.Width-350),82)
+    $list.Size=New-Object Drawing.Size(($main.ClientSize.Width-56),($main.ClientSize.Height-270))
+    $footer.Location=New-Object Drawing.Point(0,($main.ClientSize.Height-42)); $footer.Width=$main.ClientSize.Width
+    $aboutBtn.Location=New-Object Drawing.Point(13,($sidebar.ClientSize.Height-55))
+    $footerNote.Location=New-Object Drawing.Point([Math]::Max(300,($footer.ClientSize.Width-410)),13)
+}
+function Set-ActiveNav([string]$category) {
+    foreach($n in $script:NavButtons){
+        if($n.Tag -eq $category){$n.BackColor=[Drawing.Color]::FromArgb(20,55,88);$n.ForeColor=$C.Cyan;$n.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Bold)}
+        else{$n.BackColor=$C.Side;$n.ForeColor=$C.Muted;$n.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Semibold)}
+    }
+}
+function Show-Category([string]$category) {
+    $script:CurrentCategory=$category
+    $heading.Text=$category
+    Set-ActiveNav $category
     $list.SuspendLayout(); $list.Controls.Clear(); $script:ToolCards=@()
     $query=$search.Text.Trim()
-    $items=@($ToolData | Where-Object {$_.Category -eq $category -and ($query -eq '' -or $query -eq 'Search tools...' -or $_.Name -like "*$query*" -or $_.Desc -like "*$query*")})
+    $items=@($ToolData | Where-Object {
+        ($category -eq 'All tools' -or $_.Category -eq $category) -and
+        ($query -eq '' -or $query -eq 'Search tools...' -or $_.Name -like "*$query*" -or $_.Desc -like "*$query*")
+    } | Sort-Object Category,Name)
+    $availableWidth=[Math]::Max(700,$list.ClientSize.Width-30)
+    $columns=[Math]::Max(1,[Math]::Min(3,[Math]::Floor($availableWidth/360)))
+    $cardWidth=[Math]::Max(280,[Math]::Floor(($availableWidth-($columns*16))/$columns))
     foreach($tool in $items){
-        $card=New-Object System.Windows.Forms.Panel; $card.Size=New-Object System.Drawing.Size(405,112); $card.Margin=New-Object System.Windows.Forms.Padding(0,0,14,13); $card.BackColor=$C.Card
-        $name=New-Label $tool.Name 11 $C.White $true; $name.Location=New-Object System.Drawing.Point(14,12); $card.Controls.Add($name)
-        $desc=New-Object System.Windows.Forms.Label; $desc.Text=$tool.Desc; $desc.Location=New-Object System.Drawing.Point(14,39); $desc.Size=New-Object System.Drawing.Size(375,32); $desc.ForeColor=$C.Muted; $desc.BackColor=[System.Drawing.Color]::Transparent; $desc.Font=New-Object System.Drawing.Font('Segoe UI',8); $desc.AutoEllipsis=$true; $card.Controls.Add($desc)
-        $run=New-Button 'Download / Run' 128; $run.Location=New-Object System.Drawing.Point(14,73); $selected=$tool; $run.Add_Click({Invoke-TraceXTool $selected}.GetNewClosure()); $card.Controls.Add($run)
-        $folderBtn=New-Object System.Windows.Forms.Button; $folderBtn.Text='Open folder'; $folderBtn.Location=New-Object System.Drawing.Point(152,73); $folderBtn.Size=New-Object System.Drawing.Size(92,38); $folderBtn.FlatStyle='Flat'; $folderBtn.FlatAppearance.BorderColor=$C.Blue; $folderBtn.BackColor=$C.Card; $folderBtn.ForeColor=$C.Muted; $folderBtn.Cursor='Hand'; $folderBtn.Tag=$tool
-        $folderBtn.Add_Click({param($sender,$e) $f=Get-ToolFolder $sender.Tag; New-Item -ItemType Directory -Path $f -Force | Out-Null; Start-Process explorer.exe -ArgumentList @($f)}.GetNewClosure()); $card.Controls.Add($folderBtn)
+        $card=New-Object Windows.Forms.Panel
+        $card.Size=New-Object Drawing.Size($cardWidth,142)
+        $card.Margin=New-Object Windows.Forms.Padding(0,0,16,16)
+        $card.BackColor=$C.Card
+        $card.Tag=$tool
+        $card.Add_Paint({param($sender,$e) $pen=New-Object Drawing.Pen($C.Border,1); $e.Graphics.DrawRectangle($pen,0,0,($sender.Width-1),($sender.Height-1)); $pen.Dispose()}.GetNewClosure())
+        $card.Add_MouseEnter({param($sender,$e) $sender.BackColor=$C.CardHover}.GetNewClosure())
+        $card.Add_MouseLeave({param($sender,$e) $sender.BackColor=$C.Card}.GetNewClosure())
+        $categoryTag=New-TXLabel ($tool.Category.ToUpper()) 7 $C.Cyan $true
+        $categoryTag.Location=New-Object Drawing.Point(16,12); $card.Controls.Add($categoryTag)
+        $name=New-TXLabel $tool.Name 11 $C.White $true
+        $name.Location=New-Object Drawing.Point(16,34); $card.Controls.Add($name)
+        $desc=New-Object Windows.Forms.Label
+        $desc.Text=$tool.Desc; $desc.Location=New-Object Drawing.Point(16,61)
+        $desc.Size=New-Object Drawing.Size(($cardWidth-32),34)
+        $desc.ForeColor=$C.Muted; $desc.BackColor=[Drawing.Color]::Transparent
+        $desc.Font=New-Object Drawing.Font('Segoe UI',8); $desc.AutoEllipsis=$true
+        $card.Controls.Add($desc)
+        $run=New-TXButton 'Download  /  Launch' 158
+        $run.Location=New-Object Drawing.Point(16,96)
+        $selected=$tool
+        $run.Add_Click({Invoke-TraceXTool $selected}.GetNewClosure())
+        $card.Controls.Add($run)
         $list.Controls.Add($card); $script:ToolCards += $card
     }
-    $count.Text="$($items.Count) tools in this category"
-    $sub.Text='Click Download / Run to fetch the official release and start it locally. GitHub pages are never used as a substitute for the program.'
+    $count.Text=('{0} tools shown' -f $items.Count)
+    $sub.Text=if($category -eq 'All tools'){'Search the full library or choose a category from the left.'}else{"Browse $category tools — download and launch from this screen."}
     $list.ResumeLayout()
 }
 
-$form.Add_Shown({Show-Category 'Orbdiff'})
+# Responsive card reflow when the window changes size.
+$form.Add_Resize({Update-TraceXLayout}.GetNewClosure())
+$form.Add_ResizeEnd({Update-TraceXLayout; if($script:CurrentCategory){Show-Category $script:CurrentCategory}}.GetNewClosure())
+# Gentle fade-in and animated accent pulse; buttons also animate on hover.
+$anim=New-Object Windows.Forms.Timer; $anim.Interval=25
+$script:fade=0; $script:pulse=0; $script:pulseDir=1
+$anim.Add_Tick({
+    if($script:fade -lt 100){$script:fade=[Math]::Min(100,$script:fade+8);$form.Opacity=$script:fade/100.0}
+    $script:pulse += 3*$script:pulseDir
+    if($script:pulse -ge 30){$script:pulse=30;$script:pulseDir=-1}
+    if($script:pulse -le 0){$script:pulse=0;$script:pulseDir=1}
+    $brand.ForeColor=[Drawing.Color]::FromArgb(34+$script:pulse,151+$script:pulse,255)
+}.GetNewClosure())
+$form.Add_Shown({Update-TraceXLayout; Show-Category 'All tools'; $anim.Start()}.GetNewClosure())
+$form.Add_FormClosed({$anim.Stop();$anim.Dispose()}.GetNewClosure())
 [void]$form.ShowDialog()
 
-
-# TraceX is a local launcher. Tool downloads are stored in:
-# %LOCALAPPDATA%\TraceX\Tools
-# Remote PowerShell scripts are downloaded for review and are never auto-executed.
+# TraceX is a local launcher. Files are stored under %LOCALAPPDATA%\TraceX\Tools.
+# PowerShell scripts are downloaded for review and are not auto-executed.
