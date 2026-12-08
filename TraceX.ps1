@@ -84,7 +84,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
             </Border>
             <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
               <TextBlock Text="TraceX" FontSize="22" FontWeight="Bold" Foreground="White"/>
-              <TextBlock Text="CONTROL CENTER" FontSize="9" Foreground="#7292B9" CharacterSpacing="1.5"/>
+              <TextBlock Text="CONTROL CENTER" FontSize="9" Foreground="#7292B9"/>
             </StackPanel>
           </StackPanel>
           <TextBlock Text="WORKSPACE" Foreground="#587393" FontSize="10" FontWeight="Bold" Margin="8,0,0,9"/>
@@ -213,7 +213,12 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 "@
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
-$window = [Windows.Markup.XamlReader]::Load($reader)
+try {
+    $window = [Windows.Markup.XamlReader]::Load($reader)
+} catch {
+    [System.Windows.MessageBox]::Show("TraceX could not load its WPF interface:`n`n$($_.Exception.Message)", 'TraceX startup error', 'OK', 'Error') | Out-Null
+    throw
+}
 
 $names = @(
 'NavHome','NavTools','NavActivity','NavSettings','PageTitle','SearchBox',
@@ -295,7 +300,12 @@ $SearchBox.Add_TextChanged({
     if ($ToolsPage.Visibility -eq 'Visible') {
         foreach ($child in $ToolsContent.Children) {
             if ($child -is [Windows.Controls.Border]) {
-                $child.Visibility = if ([string]::IsNullOrWhiteSpace($query) -or $child.Child.Children[0].Text.ToLowerInvariant().Contains($query)) { 'Visible' } else { 'Collapsed' }
+                $titleText = ''
+                if ($child.Child -is [Windows.Controls.StackPanel] -and $child.Child.Children.Count -gt 0) {
+                    $first = $child.Child.Children[0]
+                    if ($first -is [Windows.Controls.TextBlock]) { $titleText = $first.Text.ToLowerInvariant() }
+                }
+                $child.Visibility = if ([string]::IsNullOrWhiteSpace($query) -or $titleText.Contains($query)) { 'Visible' } else { 'Collapsed' }
             }
         }
     }
