@@ -1,4 +1,4 @@
-# TraceX - white/blue tools catalogue
+# TraceX - white/blue edition with animated X branding
 # Windows PowerShell 5.1. Uses WinForms (no XAML).
 # Tool entries open their official project/release pages; this script does not execute remote PowerShell code.
 
@@ -133,13 +133,40 @@ $side = [System.Windows.Forms.Panel]::new()
 $side.Dock = 'Left'; $side.Width = 205; $side.BackColor = $white; $form.Controls.Add($side)
 $catTitle = [System.Windows.Forms.Label]::new()
 $catTitle.Text = 'CATEGORIES'; $catTitle.Font = [System.Drawing.Font]::new('Segoe UI',8,[System.Drawing.FontStyle]::Bold)
-$catTitle.ForeColor = $muted; $catTitle.Location = [System.Drawing.Point]::new(18,20); $catTitle.AutoSize = $true
+$catTitle.ForeColor = $muted; $catTitle.Location = [System.Drawing.Point]::new(18,190); $catTitle.AutoSize = $true
 $side.Controls.Add($catTitle)
 $category = [System.Windows.Forms.ListBox]::new()
-$category.Location = [System.Drawing.Point]::new(12,48); $category.Size = [System.Drawing.Size]::new(180,480)
+$category.Location = [System.Drawing.Point]::new(12,218); $category.Size = [System.Drawing.Size]::new(180,300)
 $category.BorderStyle = 'None'; $category.BackColor = $white; $category.ForeColor = $navy
 $category.Font = [System.Drawing.Font]::new('Segoe UI',10)
 $side.Controls.Add($category)
+
+# Large animated X replaces the original moving cat
+$xPanel = [System.Windows.Forms.Panel]::new()
+$xPanel.Location = [System.Drawing.Point]::new(12,42)
+$xPanel.Size = [System.Drawing.Size]::new(180,132)
+$xPanel.BackColor = [Drawing.Color]::FromArgb(235,244,255)
+$xPanel.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
+$side.Controls.Add($xPanel)
+$xMark = [System.Windows.Forms.Label]::new()
+$xMark.Text = 'X'
+$xMark.Font = [System.Drawing.Font]::new('Segoe UI',68,[System.Drawing.FontStyle]::Bold)
+$xMark.ForeColor = $blue
+$xMark.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
+$xMark.Dock = 'Fill'
+$xPanel.Controls.Add($xMark)
+$script:xPulse = 0
+$xTimer = [System.Windows.Forms.Timer]::new()
+$xTimer.Interval = 120
+$xTimer.Add_Tick({
+    $script:xPulse = ($script:xPulse + 1) % 40
+    $wave = [Math]::Abs(20 - $script:xPulse)
+    $size = 64 + [int]($wave / 2)
+    $xMark.Font = [System.Drawing.Font]::new('Segoe UI',$size,[System.Drawing.FontStyle]::Bold)
+    if ($script:xPulse -lt 20) { $xMark.ForeColor = [Drawing.Color]::FromArgb(23,105,210) }
+    else { $xMark.ForeColor = [Drawing.Color]::FromArgb(72,145,235) }
+})
+$xTimer.Start()
 $folderBtn = [System.Windows.Forms.Button]::new()
 $folderBtn.Text = 'Open TraceX folder'; $folderBtn.Location = [System.Drawing.Point]::new(12,545)
 $folderBtn.Size = [System.Drawing.Size]::new(180,36); $folderBtn.FlatStyle = 'Flat'
@@ -212,6 +239,7 @@ $openSelected = {
 }
 $openBtn.Add_Click($openSelected)
 $grid.Add_CellDoubleClick({ param($s,$e) if ($e.RowIndex -ge 0) { & $openSelected } })
+$form.Add_FormClosed({ $xTimer.Stop(); $xTimer.Dispose() })
 $folderBtn.Add_Click({
     $path = Join-Path $env:USERPROFILE 'Downloads\TraceX'
     if (-not (Test-Path -LiteralPath $path)) { New-Item -ItemType Directory -Path $path -Force | Out-Null }
