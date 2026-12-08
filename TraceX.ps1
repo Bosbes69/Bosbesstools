@@ -2,6 +2,10 @@
 # One self-contained Windows PowerShell file: UI, categories, catalogue and launcher.
 # Requires Windows 10/11 and Windows PowerShell 5.1 (built into Windows).
 
+# Load WinForms before any MessageBox calls, including the STA fallback.
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
 # WinForms needs STA. If started from PowerShell 7/MTA, relaunch in Windows PowerShell 5.1 STA.
 if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
     $winPS = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -15,8 +19,6 @@ if ([Threading.Thread]::CurrentThread.ApartmentState -ne 'STA') {
 }
 
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -353,7 +355,7 @@ foreach($cat in $navItems){
     $nb.Location=New-Object Drawing.Point(13,$navY)
     $nb.Size=New-Object Drawing.Size(220,39)
     $nb.FlatStyle='Flat'; $nb.FlatAppearance.BorderSize=0
-    $nb.TextAlign='MiddleLeft'; $nb.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Semibold)
+    $nb.TextAlign='MiddleLeft'; $nb.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Bold)
     $nb.BackColor=$C.Side; $nb.ForeColor=$C.Muted; $nb.Cursor=[Windows.Forms.Cursors]::Hand
     $nb.Add_MouseEnter({param($sender,$e) if($sender.Tag -ne $script:CurrentCategory){$sender.BackColor=$C.CardHover;$sender.ForeColor=$C.White}}.GetNewClosure())
     $nb.Add_MouseLeave({param($sender,$e) if($sender.Tag -ne $script:CurrentCategory){$sender.BackColor=$C.Side;$sender.ForeColor=$C.Muted}}.GetNewClosure())
@@ -450,7 +452,7 @@ function Update-TraceXLayout {
 function Set-ActiveNav([string]$category) {
     foreach($n in $script:NavButtons){
         if($n.Tag -eq $category){$n.BackColor=[Drawing.Color]::FromArgb(20,55,88);$n.ForeColor=$C.Cyan;$n.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Bold)}
-        else{$n.BackColor=$C.Side;$n.ForeColor=$C.Muted;$n.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Semibold)}
+        else{$n.BackColor=$C.Side;$n.ForeColor=$C.Muted;$n.Font=New-Object Drawing.Font('Segoe UI',9,[Drawing.FontStyle]::Bold)}
     }
 }
 function Show-Category([string]$category) {
