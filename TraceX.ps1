@@ -178,36 +178,30 @@ $heading.Text = 'Download and launch tools'; $heading.Font = [System.Drawing.Fon
 $heading.ForeColor = $navy; $heading.Location = [System.Drawing.Point]::new(22,18); $heading.AutoSize = $true
 $main.Controls.Add($heading)
 $search = [System.Windows.Forms.TextBox]::new()
-$search.Location = [System.Drawing.Point]::new(22,62); $search.Size = [System.Drawing.Size]::new(380,30)
-$search.Font = [System.Drawing.Font]::new('Segoe UI',10); $search.BorderStyle = 'FixedSingle'
+$search.Size = [System.Drawing.Size]::new(300,30)
+$search.Font = [System.Drawing.Font]::new('Segoe UI',10)
+$search.BorderStyle = 'FixedSingle'
+$search.Anchor = 'Top,Right'
+$search.Location = [System.Drawing.Point]::new(500,62)
 $main.Controls.Add($search)
 $hint = [System.Windows.Forms.Label]::new()
-$hint.Text = 'Select a tool, then download and open it directly'; $hint.ForeColor = $muted
-$hint.Location = [System.Drawing.Point]::new(415,67); $hint.AutoSize = $true
+$hint.Text = 'Click any tool button to download and open it'
+$hint.ForeColor = $muted
+$hint.Location = [System.Drawing.Point]::new(22,67)
+$hint.AutoSize = $true
 $main.Controls.Add($hint)
-$grid = [System.Windows.Forms.DataGridView]::new()
-$grid.Location = [System.Drawing.Point]::new(22,105); $grid.Size = [System.Drawing.Size]::new(850,440)
-$grid.Anchor = 'Top,Bottom,Left,Right'; $grid.ReadOnly = $true; $grid.AllowUserToAddRows = $false
-$grid.AllowUserToDeleteRows = $false; $grid.AllowUserToResizeRows = $false
-$grid.SelectionMode = 'FullRowSelect'; $grid.MultiSelect = $false; $grid.RowHeadersVisible = $false
-$grid.AutoSizeColumnsMode = 'Fill'; $grid.BackgroundColor = $white; $grid.BorderStyle = 'None'
-$grid.EnableHeadersVisualStyles = $false; $grid.ColumnHeadersDefaultCellStyle.BackColor = $pale
-$grid.ColumnHeadersDefaultCellStyle.ForeColor = $navy; $grid.ColumnHeadersDefaultCellStyle.Font = [System.Drawing.Font]::new('Segoe UI',9,[Drawing.FontStyle]::Bold)
-$grid.DefaultCellStyle.SelectionBackColor = [Drawing.Color]::FromArgb(213,231,255)
-$grid.DefaultCellStyle.SelectionForeColor = $navy; $grid.DefaultCellStyle.ForeColor = $navy
-$grid.RowTemplate.Height = 30
-[void]$grid.Columns.Add('Name','Tool'); [void]$grid.Columns.Add('Category','Category'); [void]$grid.Columns.Add('Description','Description')
-$grid.Columns['Name'].FillWeight = 25; $grid.Columns['Category'].FillWeight = 18; $grid.Columns['Description'].FillWeight = 57
-$main.Controls.Add($grid)
-$openBtn = [System.Windows.Forms.Button]::new()
-$openBtn.Text = 'DOWNLOAD & OPEN TOOL'; $openBtn.Location = [System.Drawing.Point]::new(22,558)
-$openBtn.Size = [System.Drawing.Size]::new(190,40); $openBtn.Anchor = 'Bottom,Left'
-$openBtn.BackColor = $blue; $openBtn.ForeColor = $white; $openBtn.FlatStyle = 'Flat'
-$openBtn.FlatAppearance.BorderSize = 0; $openBtn.Font = [System.Drawing.Font]::new('Segoe UI',9,[Drawing.FontStyle]::Bold)
-$main.Controls.Add($openBtn)
+$toolPanel = [System.Windows.Forms.FlowLayoutPanel]::new()
+$toolPanel.Location = [System.Drawing.Point]::new(22,105)
+$toolPanel.Size = [System.Drawing.Size]::new(850,440)
+$toolPanel.Anchor = 'Top,Bottom,Left,Right'
+$toolPanel.AutoScroll = $true
+$toolPanel.WrapContents = $true
+$toolPanel.FlowDirection = 'LeftToRight'
+$toolPanel.BackColor = [Drawing.Color]::FromArgb(246,249,255)
+$main.Controls.Add($toolPanel)
 $status = [System.Windows.Forms.Label]::new()
 $status.Text = ('Ready • {0} entries' -f $tools.Count); $status.ForeColor = $muted
-$status.Location = [System.Drawing.Point]::new(230,570); $status.AutoSize = $true; $status.Anchor = 'Bottom,Left'
+$status.Location = [System.Drawing.Point]::new(22,570); $status.AutoSize = $true; $status.Anchor = 'Bottom,Left'
 $main.Controls.Add($status)
 $side.BringToFront()
 $header.BringToFront()
@@ -216,15 +210,39 @@ $categories = @('All') + @($tools | ForEach-Object { $_.C } | Sort-Object -Uniqu
 foreach ($c in $categories) { [void]$category.Items.Add($c) }
 $category.SelectedIndex = 0
 function Update-ToolList {
-    $grid.Rows.Clear()
+    $toolPanel.SuspendLayout()
+    $toolPanel.Controls.Clear()
     $cat = [string]$category.SelectedItem
     $q = $search.Text.Trim()
     $shown = @($tools | Where-Object {
         ($cat -eq 'All' -or $_.C -eq $cat) -and
         ([string]::IsNullOrWhiteSpace($q) -or ($_.N -like "*$q*" -or $_.C -like "*$q*" -or $_.D -like "*$q*"))
     })
-    foreach ($t in $shown) { [void]$grid.Rows.Add($t.N,$t.C,$t.D) }
-    $status.Text = ('Showing {0} of {1} tools' -f $shown.Count,$tools.Count)
+
+    foreach ($t in $shown) {
+        $toolButton = [System.Windows.Forms.Button]::new()
+        $toolButton.Text = ("{0}`r`n{1}`r`nCLICK TO DOWNLOAD & OPEN" -f $t.N,$t.D)
+        $toolButton.Size = [System.Drawing.Size]::new(260,88)
+        $toolButton.Margin = [System.Windows.Forms.Padding]::new(7)
+        $toolButton.TextAlign = 'MiddleLeft'
+        $toolButton.Padding = [System.Windows.Forms.Padding]::new(12,5,8,5)
+        $toolButton.BackColor = [Drawing.Color]::White
+        $toolButton.ForeColor = $navy
+        $toolButton.FlatStyle = 'Flat'
+        $toolButton.FlatAppearance.BorderColor = [Drawing.Color]::FromArgb(190,213,243)
+        $toolButton.FlatAppearance.BorderSize = 1
+        $toolButton.Font = [System.Drawing.Font]::new('Segoe UI',9,[Drawing.FontStyle]::Regular)
+        $toolButton.Cursor = [System.Windows.Forms.Cursors]::Hand
+        $toolItem = $t
+        $toolButton.Add_MouseEnter({ param($sender,$e) $sender.BackColor = [Drawing.Color]::FromArgb(232,243,255) })
+        $toolButton.Add_MouseLeave({ param($sender,$e) $sender.BackColor = [Drawing.Color]::White })
+        $toolButton.Add_Click({
+            Invoke-TraceXTool -Item $toolItem
+        }.GetNewClosure())
+        [void]$toolPanel.Controls.Add($toolButton)
+    }
+    $toolPanel.ResumeLayout()
+    $status.Text = ('Showing {0} of {1} tools • Click any tool button' -f $shown.Count,$tools.Count)
 }
 $category.Add_SelectedIndexChanged({ Update-ToolList })
 $search.Add_TextChanged({ Update-ToolList })
@@ -304,12 +322,8 @@ function Invoke-TraceXTool {
     }
 }
 
-$openSelected = {
-    if ($grid.SelectedRows.Count -eq 0) { [Windows.Forms.MessageBox]::Show('Select a tool first.','TraceX') | Out-Null; return }
-    $name = [string]$grid.SelectedRows[0].Cells[0].Value
-    $item = $tools | Where-Object { $_.N -eq $name } | Select-Object -First 1
-    if ($item) { Invoke-TraceXTool -Item $item }
-}
+$form.Add_Shown({ $search.Left = [Math]::Max(22, $main.ClientSize.Width - $search.Width - 22) })
+$form.Add_Resize({ if ($main -and $search) { $search.Left = [Math]::Max(22, $main.ClientSize.Width - $search.Width - 22) } })
 $form.Add_FormClosed({ $xTimer.Stop(); $xTimer.Dispose() })
 $folderBtn.Add_Click({
     $path = Join-Path $env:USERPROFILE 'Downloads\TraceX'
