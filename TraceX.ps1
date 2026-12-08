@@ -4,45 +4,45 @@
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $ToolData = @(
-    # ORBDIFF
-    @{ Name='PrefetchView'; Desc='Parses Windows Prefetch artefacts'; Category='Orbdiff'; URL='https://github.com/Orbdiff/PrefetchView' },
-    @{ Name='BAMReveal'; Desc='Reviews BAM forensic artefacts'; Category='Orbdiff'; URL='https://github.com/Orbdiff/BAMReveal' },
-    @{ Name='StringsParser'; Desc='Strings, YARA and signature analysis'; Category='Orbdiff'; URL='https://github.com/Orbdiff/StringsParser' },
-    @{ Name='Fileless'; Desc='Reviews event-log and memory-dump indicators'; Category='Orbdiff'; URL='https://github.com/Orbdiff/Fileless' },
-    @{ Name='DPS-Analyzer'; Desc='Analyzes DPS memory artefacts'; Category='Orbdiff'; URL='https://github.com/Orbdiff/DPS-Analyzer' },
-    @{ Name='UserAssistView'; Desc='Parses UserAssist registry artefacts'; Category='Orbdiff'; URL='https://github.com/Orbdiff/UserAssistView' },
-    @{ Name='JournalParser'; Desc='Parses NTFS USN Journal entries'; Category='Orbdiff'; URL='https://github.com/Orbdiff/JournalParser' },
-    @{ Name='InjGen'; Desc='Reviews JNI/JVMTI memory-injection indicators'; Category='Orbdiff'; URL='https://github.com/Orbdiff/InjGen' },
-    @{ Name='USBDetector'; Desc='Reviews USB device history'; Category='Orbdiff'; URL='https://github.com/Orbdiff/USBDetector' },
-    @{ Name='PFTrace'; Desc='Analyzes Rundll32/Regsvr32 Prefetch artefacts'; Category='Orbdiff'; URL='https://github.com/Orbdiff/PFTrace' },
-    @{ Name='CheckDeletedUSN'; Desc='Compares USN timestamps with boot time'; Category='Orbdiff'; URL='https://github.com/Orbdiff/CheckDeletedUSN' },
-    @{ Name='JARParser'; Desc='Parses JAR-related Prefetch and strings'; Category='Orbdiff'; URL='https://github.com/Orbdiff/JARParser' },
-    @{ Name='MFT-HardLink'; Desc='Reviews hard-link entries in the MFT'; Category='Orbdiff'; URL='https://github.com/Orbdiff/MFT-HardLink' },
-    @{ Name='AmcacheParser (Orbdiff)'; Desc='Parses Amcache execution records'; Category='Orbdiff'; URL='https://github.com/Orbdiff/AmcacheParser' },
+    # ORBDIFF - catalogue copied from the requested CheesySSTool categories
+    @{ Name='PrefetchView'; Desc='Parses Windows Prefetch artefacts'; Category='Orbdiff'; Repo='Orbdiff/PrefetchView' },
+    @{ Name='BAMReveal'; Desc='Reviews BAM forensic artefacts'; Category='Orbdiff'; Repo='Orbdiff/BAMReveal' },
+    @{ Name='StringsParser'; Desc='Strings, YARA and signature analysis'; Category='Orbdiff'; Repo='Orbdiff/StringsParser' },
+    @{ Name='Fileless'; Desc='Reviews event-log and memory-dump indicators'; Category='Orbdiff'; Repo='Orbdiff/Fileless' },
+    @{ Name='DPS-Analyzer'; Desc='Analyzes DPS memory artefacts'; Category='Orbdiff'; Repo='Orbdiff/DPS-Analyzer' },
+    @{ Name='UserAssistView'; Desc='Parses UserAssist registry artefacts'; Category='Orbdiff'; Repo='Orbdiff/UserAssistView' },
+    @{ Name='JournalParser'; Desc='Parses NTFS USN Journal entries'; Category='Orbdiff'; Repo='Orbdiff/JournalParser' },
+    @{ Name='InjGen'; Desc='Reviews JNI/JVMTI memory-injection indicators'; Category='Orbdiff'; Repo='Orbdiff/InjGen' },
+    @{ Name='USBDetector'; Desc='Reviews USB device history'; Category='Orbdiff'; Repo='Orbdiff/USBDetector' },
+    @{ Name='PFTrace'; Desc='Analyzes Rundll32/Regsvr32 Prefetch artefacts'; Category='Orbdiff'; Repo='Orbdiff/PFTrace' },
+    @{ Name='CheckDeletedUSN'; Desc='Compares USN timestamps with boot time'; Category='Orbdiff'; Repo='Orbdiff/CheckDeletedUSN' },
+    @{ Name='JARParser'; Desc='Parses JAR-related Prefetch and strings'; Category='Orbdiff'; Repo='Orbdiff/JARParser' },
+    @{ Name='MFT-HardLink'; Desc='Reviews hard-link entries in the MFT'; Category='Orbdiff'; Repo='Orbdiff/MFT-HardLink' },
+    @{ Name='AmcacheParser (Orbdiff)'; Desc='Parses Amcache execution records'; Category='Orbdiff'; Repo='Orbdiff/AmcacheParser' },
 
     # TON Y NOH
-    @{ Name='MeowDoomsdayFucker'; Desc='Checks for known Doomsday client artefacts'; Category='Tonynoh'; URL='https://github.com/MeowTonynoh/MeowDoomsdayFucker' },
-    @{ Name='MeowModAnalyzer'; Desc='Analyzes mod files for suspicious content'; Category='Tonynoh'; URL='https://github.com/MeowTonynoh/MeowModAnalyzer' },
-    @{ Name='MeowResolver'; Desc='Resolves obfuscated strings in binaries'; Category='Tonynoh'; URL='https://github.com/MeowTonynoh/MeowResolver' },
-    @{ Name='MeowNovowareFucker'; Desc='Checks for known Novoware client artefacts'; Category='Tonynoh'; URL='https://github.com/MeowTonynoh/MeowNovowareFucker' },
-    @{ Name='MeowImportsChecker'; Desc='Checks PE imports for suspicious DLLs'; Category='Tonynoh'; URL='https://github.com/MeowTonynoh/MeowImportsChecker' },
-    @{ Name='MeowClientsFucker'; Desc='Checks for known cheat-client artefacts'; Category='Tonynoh'; URL='https://github.com/MeowTonynoh/MeowClientFucker' },
+    @{ Name='MeowDoomsdayFucker'; Desc='Checks for known Doomsday client artefacts'; Category='Tonynoh'; Repo='MeowTonynoh/MeowDoomsdayFucker' },
+    @{ Name='MeowModAnalyzer'; Desc='Analyzes mod files for suspicious content'; Category='Tonynoh'; Repo='MeowTonynoh/MeowModAnalyzer' },
+    @{ Name='MeowResolver'; Desc='Resolves obfuscated strings in binaries'; Category='Tonynoh'; Repo='MeowTonynoh/MeowResolver' },
+    @{ Name='MeowNovowareFucker'; Desc='Checks for known Novoware client artefacts'; Category='Tonynoh'; Repo='MeowTonynoh/MeowNovowareFucker' },
+    @{ Name='MeowImportsChecker'; Desc='Checks PE imports for suspicious DLLs'; Category='Tonynoh'; Repo='MeowTonynoh/MeowImportsChecker' },
+    @{ Name='MeowClientsFucker'; Desc='Checks for known cheat-client artefacts'; Category='Tonynoh'; Repo='MeowTonynoh/MeowClientFucker' },
 
-    # OTHERS - GitHub projects included in the CheesySSTool list
-    @{ Name='DIE-engine'; Desc='Identifies file type, packer and compiler'; Category='Others'; URL='https://github.com/horsicq/DIE-engine' },
-    @{ Name='RegistryScanner'; Desc='Scans registry entries for review'; Category='Others'; URL='https://github.com/Inkenal/RegistryScanner' },
-    @{ Name='VigilsTaskParser'; Desc='Parses scheduled-task information'; Category='Others'; URL='https://github.com/Inkenal/TaskParser' },
-    @{ Name='MarsPixelDumpAnalyzer'; Desc='Analyzes memory dumps'; Category='Others'; URL='https://github.com/zedoonvm1/MarsPixelDumpAnalyzer' },
-    @{ Name='Storm Fuser Finder'; Desc='Checks for Fuser-related artefacts'; Category='Others'; URL='https://github.com/Sorted1/StormSS-Fuser-Finder' },
-    @{ Name='Recaf'; Desc='Java bytecode editor and decompiler'; Category='Others'; URL='https://github.com/Col-E/Recaf' },
-    @{ Name='MSC Event Viewer'; Desc='Windows event-log viewer'; Category='Others'; URL='https://github.com/piespeas/MSC-Event-Viewer' },
-    @{ Name='DQRKIS-FUCKER'; Desc='Checks for known DQRKIS artefacts'; Category='Others'; URL='https://github.com/cheesecatlol/DQRKIS-FUCKER' },
-    @{ Name='Jarabel'; Desc='Locates and reviews JAR files'; Category='Others'; URL='https://github.com/nay-cat/Jarabel' },
-    @{ Name='Luyten'; Desc='Java decompiler GUI'; Category='Others'; URL='https://github.com/deathmarine/Luyten' },
-    @{ Name='VMAware'; Desc='Virtual-machine detection project'; Category='Others'; URL='https://github.com/NotRequiem/VMAware' },
-    @{ Name='Velociraptor'; Desc='Endpoint DFIR and threat-hunting project'; Category='Others'; URL='https://github.com/Velocidex/velociraptor' },
-    @{ Name='NTFS Parser'; Desc='NTFS forensic parser'; Category='Others'; URL='https://github.com/thewhiteninja/ntfstool' },
-    @{ Name='Hayabusa'; Desc='Windows event-log timeline generator'; Category='Others'; URL='https://github.com/Yamato-Security/hayabusa' }
+    # OTHERS
+    @{ Name='DIE-engine'; Desc='Identifies file type, packer and compiler'; Category='Others'; Repo='horsicq/DIE-engine' },
+    @{ Name='RegistryScanner'; Desc='Scans registry entries for review'; Category='Others'; Repo='Inkenal/RegistryScanner' },
+    @{ Name='VigilsTaskParser'; Desc='Parses scheduled-task information'; Category='Others'; Repo='Inkenal/TaskParser' },
+    @{ Name='MarsPixelDumpAnalyzer'; Desc='Analyzes memory dumps'; Category='Others'; Repo='zedoonvm1/MarsPixelDumpAnalyzer' },
+    @{ Name='Storm Fuser Finder'; Desc='Checks for Fuser-related artefacts'; Category='Others'; Repo='Sorted1/StormSS-Fuser-Finder' },
+    @{ Name='Recaf'; Desc='Java bytecode editor and decompiler'; Category='Others'; Repo='Col-E/Recaf' },
+    @{ Name='MSC Event Viewer'; Desc='Windows event-log viewer'; Category='Others'; Repo='piespeas/MSC-Event-Viewer' },
+    @{ Name='DQRKIS-FUCKER'; Desc='Checks for known DQRKIS artefacts'; Category='Others'; Repo='cheesecatlol/DQRKIS-FUCKER' },
+    @{ Name='Jarabel'; Desc='Locates and reviews JAR files'; Category='Others'; Repo='nay-cat/Jarabel' },
+    @{ Name='Luyten'; Desc='Java decompiler GUI'; Category='Others'; Repo='deathmarine/Luyten' },
+    @{ Name='VMAware'; Desc='Virtual-machine detection project'; Category='Others'; Repo='NotRequiem/VMAware' },
+    @{ Name='Velociraptor'; Desc='Endpoint DFIR and threat-hunting project'; Category='Others'; Repo='Velocidex/velociraptor' },
+    @{ Name='NTFS Parser'; Desc='NTFS forensic parser'; Category='Others'; Repo='thewhiteninja/ntfstool' },
+    @{ Name='Hayabusa'; Desc='Windows event-log timeline generator'; Category='Others'; Repo='Yamato-Security/hayabusa' }
 )
 
 [xml]$xaml = @"
@@ -115,7 +115,7 @@ $ToolData = @(
           <Button x:Name="HomeTools" Content="Browse tools  →" Style="{StaticResource ActionButton}" HorizontalAlignment="Left"/>
         </StackPanel>
         <Grid x:Name="PageTools" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-          <StackPanel Grid.Row="0"><TextBlock Text="Tool library" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Choose a category. Select Open source to view the project's GitHub page." Foreground="#9DB9D8" Margin="0,5,0,13" TextWrapping="Wrap"/></StackPanel>
+          <StackPanel Grid.Row="0"><TextBlock Text="Tool library" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Choose a category, then run a tool already installed in your TraceX tools folder. Buttons open PowerShell, not GitHub." Foreground="#9DB9D8" Margin="0,5,0,13" TextWrapping="Wrap"/></StackPanel>
           <WrapPanel Grid.Row="1" Margin="0,0,0,13"><Button x:Name="CatOrbdiff" Content="Orbdiff" Style="{StaticResource ActionButton}" Margin="0,0,9,0"/><Button x:Name="CatTonynoh" Content="Tonynoh" Style="{StaticResource ActionButton}" Margin="0,0,9,0"/><Button x:Name="CatOthers" Content="Others" Style="{StaticResource ActionButton}"/></WrapPanel>
           <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ToolList"/></ScrollViewer>
         </Grid>
@@ -142,6 +142,42 @@ function Navigate([string]$name,[string]$subtitle) {
   $fade.From=0.0; $fade.To=1.0; $fade.Duration=[TimeSpan]::FromMilliseconds(230)
   $target.BeginAnimation([Windows.UIElement]::OpacityProperty,$fade)
 }
+function Start-LocalToolInPowerShell($tool) {
+  # Only launches a copy the user has already placed in TraceX's own Tools folder.
+  # It does not download files, run remote scripts, elevate privileges, or scan silently.
+  $safeName = ($tool.Name -replace '[^A-Za-z0-9._ -]', '_')
+  $toolDir = Join-Path (Join-Path (Join-Path $env:LOCALAPPDATA 'TraceX\Tools') $tool.Category) $safeName
+  $ps = @"
+`$ErrorActionPreference = 'Stop'
+`$toolDir = '$($toolDir.Replace("'", "''"))'
+Write-Host 'TraceX - $($tool.Name)' -ForegroundColor Cyan
+Write-Host 'Looking only in: ' -NoNewline; Write-Host `$toolDir -ForegroundColor Yellow
+New-Item -ItemType Directory -Path `$toolDir -Force | Out-Null
+`$files = @(Get-ChildItem -LiteralPath `$toolDir -File -Recurse -ErrorAction SilentlyContinue | Where-Object { `$_.Extension -in '.exe','.jar' })
+if (`$files.Count -eq 0) {
+  Write-Host 'No .exe or .jar was found. Extract the tool archive into this folder first.' -ForegroundColor Yellow
+  Read-Host 'Press Enter to close'; exit
+}
+if (`$files.Count -eq 1) { `$chosen = `$files[0] }
+else {
+  Write-Host 'Choose the file to run:' -ForegroundColor Cyan
+  for (`$i=0; `$i -lt `$files.Count; `$i++) { Write-Host "[`$(`$i+1)] `$(`$files[`$i].Name)" }
+  `$pick = 0
+  if (-not [int]::TryParse((Read-Host 'Number'), [ref]`$pick) -or `$pick -lt 1 -or `$pick -gt `$files.Count) { Write-Host 'Invalid choice.' -ForegroundColor Red; Read-Host 'Press Enter'; exit }
+  `$chosen = `$files[`$pick-1]
+}
+Set-Location -LiteralPath `$chosen.DirectoryName
+if (`$chosen.Extension -eq '.jar') {
+  if (-not (Get-Command java -ErrorAction SilentlyContinue)) { Write-Host 'Java is not installed or is not on PATH.' -ForegroundColor Red }
+  else { & java -jar `$chosen.FullName }
+} else { & `$chosen.FullName }
+Write-Host ''; Write-Host 'Process finished.' -ForegroundColor Green
+Read-Host 'Press Enter to close'
+"@
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($ps))
+  Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoExit','-EncodedCommand',$encoded) | Out-Null
+}
+
 function Show-Category([string]$category) {
   $list=Find-Control 'ToolList'; $list.Children.Clear()
   $items=@($ToolData | Where-Object { $_.Category -eq $category })
@@ -158,12 +194,12 @@ function Show-Category([string]$category) {
     $name=New-Object Windows.Controls.TextBlock; $name.Text=$tool.Name; $name.FontSize=14; $name.FontWeight='SemiBold'; $name.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#F4F8FF')
     $detail=New-Object Windows.Controls.TextBlock; $detail.Text=$tool.Desc; $detail.FontSize=11; $detail.Margin=New-Object Windows.Thickness(0,4,10,0); $detail.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#9DB9D8'); $detail.TextWrapping='Wrap'
     [void]$stack.Children.Add($name); [void]$stack.Children.Add($detail); [Windows.Controls.Grid]::SetColumn($stack,0); [void]$grid.Children.Add($stack)
-    $button=New-Object Windows.Controls.Button; $button.Content='Open source'; $button.Style=$window.FindResource('ActionButton'); $button.Margin=New-Object Windows.Thickness(12,0,0,0); $button.VerticalAlignment='Center'
-    $url=$tool.URL; $button.Add_Click({ Start-Process $url }.GetNewClosure())
+    $button=New-Object Windows.Controls.Button; $button.Content='Run in PowerShell'; $button.Style=$window.FindResource('ActionButton'); $button.Margin=New-Object Windows.Thickness(12,0,0,0); $button.VerticalAlignment='Center'
+    $selectedTool=$tool; $button.Add_Click({ Start-LocalToolInPowerShell $selectedTool }.GetNewClosure())
     [Windows.Controls.Grid]::SetColumn($button,1); [void]$grid.Children.Add($button)
     $card.Child=$grid; [void]$list.Children.Add($card)
   }
-  $title.Text=$category; $desc.Text="$($items.Count) projects • source pages only"
+  $title.Text=$category; $desc.Text="$($items.Count) tools • local PowerShell launcher"
 }
 (Find-Control 'NavHome').Add_Click({ Navigate 'Dashboard' 'Your TraceX workspace' })
 (Find-Control 'NavTools').Add_Click({ Navigate 'Tools' 'Browse the project catalogue'; Show-Category 'Orbdiff' })
