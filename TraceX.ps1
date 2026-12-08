@@ -1,246 +1,221 @@
-# TraceX - Full UI Redesign
-# Start from CMD: powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File .\TraceX_Full_Redesign.ps1
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+# TraceX - white/blue tools catalogue
+# Windows PowerShell 5.1. Uses WinForms (no XAML).
+# Tool entries open their official project/release pages; this script does not execute remote PowerShell code.
+
+$ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion.Major -lt 5) { throw 'TraceX requires Windows PowerShell 5.1 or newer.' }
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
 
 $tools = @(
-@{N='PrefetchView';C='Orbdiff';U='https://github.com/Orbdiff/PrefetchView/releases/latest'},
-@{N='BAMReveal';C='Orbdiff';U='https://github.com/Orbdiff/BAMReveal/releases/latest'},
-@{N='StringsParser';C='Orbdiff';U='https://github.com/Orbdiff/StringsParser/releases/latest'},
-@{N='Fileless';C='Orbdiff';U='https://github.com/Orbdiff/Fileless/releases/latest'},
-@{N='DPS-Analyzer';C='Orbdiff';U='https://github.com/Orbdiff/DPS-Analyzer/releases/latest'},
-@{N='UserAssistView';C='Orbdiff';U='https://github.com/Orbdiff/UserAssistView/releases/latest'},
-@{N='JournalParser';C='Orbdiff';U='https://github.com/Orbdiff/JournalParser/releases/latest'},
-@{N='InjGen';C='Orbdiff';U='https://github.com/Orbdiff/InjGen/releases/latest'},
-@{N='USBDetector';C='Orbdiff';U='https://github.com/Orbdiff/USBDetector/releases/latest'},
-@{N='PFTrace';C='Orbdiff';U='https://github.com/Orbdiff/PFTrace/releases/latest'},
-@{N='CheckDeletedUSN';C='Orbdiff';U='https://github.com/Orbdiff/CheckDeletedUSN/releases/latest'},
-@{N='JARParser';C='Orbdiff';U='https://github.com/Orbdiff/JARParser/releases/latest'},
-@{N='MFT-HardLink';C='Orbdiff';U='https://github.com/Orbdiff/MFT-HardLink/releases/latest'},
-@{N='AmcacheParser';C='Orbdiff';U='https://github.com/Orbdiff/AmcacheParser/releases/latest'},
-@{N='BAM-parser';C='Spokwn';U='https://github.com/spokwn/BAM-parser/releases/latest'},
-@{N='PathsParser';C='Spokwn';U='https://github.com/spokwn/PathsParser/releases/latest'},
-@{N='JournalTrace';C='Spokwn';U='https://github.com/spokwn/JournalTrace/releases/latest'},
-@{N='KernelLiveDumpTool';C='Spokwn';U='https://github.com/spokwn/KernelLiveDumpTool/releases/latest'},
-@{N='BamDeletedKeys';C='Spokwn';U='https://github.com/spokwn/BamDeletedKeys/releases/latest'},
-@{N='Espouken Tool';C='Spokwn';U='https://github.com/spokwn/Tool/releases/latest'},
-@{N='pcasvc-executed';C='Spokwn';U='https://github.com/spokwn/pcasvc-executed/releases/latest'},
-@{N='process-parser';C='Spokwn';U='https://github.com/spokwn/process-parser/releases/latest'},
-@{N='prefetch-parser';C='Spokwn';U='https://github.com/spokwn/prefetch-parser/releases/latest'},
-@{N='ActivitiesCache';C='Spokwn';U='https://github.com/spokwn/ActivitiesCache-execution/releases/latest'},
-@{N='MeowDoomsdayFucker';C='Tonynoh';U='https://github.com/MeowTonynoh/MeowDoomsdayFucker/releases/latest'},
-@{N='MeowModAnalyzer';C='Tonynoh';U='https://github.com/MeowTonynoh/MeowModAnalyzer'},
-@{N='MeowResolver';C='Tonynoh';U='https://github.com/MeowTonynoh/MeowResolver/releases/latest'},
-@{N='MeowNovowareFucker';C='Tonynoh';U='https://github.com/MeowTonynoh/MeowNovowareFucker/releases/latest'},
-@{N='MeowImportsChecker';C='Tonynoh';U='https://github.com/MeowTonynoh/MeowImportsChecker/releases/latest'},
-@{N='MeowClientsFucker';C='Tonynoh';U='https://github.com/MeowTonynoh/MeowClientFucker/releases/latest'},
-@{N='AltDetector';C='Praiselily';U='https://github.com/praiselily/AltDetector/releases/latest'},
-@{N='Collector';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='CommonDirectories';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='DoomsdayFinder';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='HarddiskConverter';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='IHateScreensharing';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='SchedulesV2';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='Service-Enabler';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='Services';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='ShellSearch';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='SignedScheduledTasks';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='Spokwn-Collect';C='Praiselily';U='https://github.com/praiselily/lilith-ps'},
-@{N='ComputerActivityView';C='Others';U='https://www.nirsoft.net/utils/computer_activity_view.html'},
-@{N='AmcacheParser';C='Others';U='https://ericzimmerman.github.io/'},
-@{N='SystemInformer';C='Others';U='https://www.systeminformer.com/canary'},
-@{N='DIE-engine';C='Others';U='https://github.com/horsicq/DIE-engine/releases/latest'},
-@{N='RegistryScanner';C='Others';U='https://github.com/Inkenal/RegistryScanner/releases/latest'},
-@{N='VigilsTaskParser';C='Others';U='https://github.com/Inkenal/TaskParser/releases/latest'},
-@{N='MarsPixelDumpAnalyzer';C='Others';U='https://github.com/zedoonvm1/MarsPixelDumpAnalyzer/releases/latest'},
-@{N='Storm Fuser Finder';C='Others';U='https://github.com/Sorted1/StormSS-Fuser-Finder/releases/latest'},
-@{N='Recaf';C='Others';U='https://github.com/Col-E/Recaf/releases/latest'},
-@{N='MSC Event Viewer';C='Others';U='https://github.com/piespeas/MSC-Event-Viewer/releases/latest'},
-@{N='DQRKIS-FUCKER';C='Others';U='https://github.com/cheesecatlol/DQRKIS-FUCKER'},
-@{N='Jarabel';C='Others';U='https://github.com/nay-cat/Jarabel/releases/latest'},
-@{N='Luyten';C='Others';U='https://github.com/deathmarine/Luyten/releases/latest'},
-@{N='VMAware';C='Others';U='https://github.com/NotRequiem/VMAware/releases/latest'},
-@{N='Velociraptor';C='Others';U='https://github.com/Velocidex/velociraptor/releases/latest'},
-@{N='NTFS Parser';C='Others';U='https://github.com/thewhiteninja/ntfstool/releases/latest'},
-@{N='Hayabusa';C='Others';U='https://github.com/Yamato-Security/hayabusa/releases/latest'},
-@{N='Everything';C='Others';U='https://www.voidtools.com/downloads/'},
-@{N='HxD';C='Others';U='https://mh-nexus.de/en/hxd/'},
-@{N='bstrings';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='JLECmd';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='JumpListExplorer';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='MFTECmd';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='PECmd';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='RecentFileCacheParser';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='RegistryExplorer';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='ShellBagsExplorer';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='SrumECmd';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='TimelineExplorer';C='Zimmerman';U='https://ericzimmerman.github.io/'},
-@{N='FullEventLogView';C='NirSoft';U='https://www.nirsoft.net/utils/fulleventlogview.zip'},
-@{N='NetworkUsageView';C='NirSoft';U='https://www.nirsoft.net/utils/networkusageview.zip'},
-@{N='BrowserDownloadsView';C='NirSoft';U='https://www.nirsoft.net/utils/browserdownloadsview.zip'},
-@{N='AlternateStreamView';C='NirSoft';U='https://www.nirsoft.net/utils/alternatestreamview.zip'},
-@{N='USBDeview';C='NirSoft';U='https://www.nirsoft.net/utils/usbdeview.zip'},
-@{N='OpenSaveFilesView';C='NirSoft';U='https://www.nirsoft.net/utils/opensavefilesview.zip'},
-@{N='ExecutedProgramsList';C='NirSoft';U='https://www.nirsoft.net/utils/executedprogramslist.zip'},
-@{N='TaskSchedulerView';C='NirSoft';U='https://www.nirsoft.net/utils/taskschedulerview.zip'},
-@{N='JumpListsView';C='NirSoft';U='https://www.nirsoft.net/utils/jumplistsview.zip'},
-@{N='WinPrefetchView';C='NirSoft';U='https://www.nirsoft.net/utils/winprefetchview.zip'},
-@{N='RegScanner';C='NirSoft';U='https://www.nirsoft.net/utils/regscanner.zip'},
-@{N='ShellBagsView';C='NirSoft';U='https://www.nirsoft.net/utils/shellbagsview.zip'},
-@{N='LastActivityView';C='NirSoft';U='https://www.nirsoft.net/utils/lastactivityview.zip'}
+    @{N='PrefetchView';C='Orbdiff';D='Parses Windows prefetch files';U='https://github.com/Orbdiff/PrefetchView/releases/latest'},
+    @{N='BAMReveal';C='Orbdiff';D='Parses BAM forensic artefacts';U='https://github.com/Orbdiff/BAMReveal/releases/latest'},
+    @{N='StringsParser';C='Orbdiff';D='Strings, YARA and signature scanner';U='https://github.com/Orbdiff/StringsParser/releases/latest'},
+    @{N='Fileless';C='Orbdiff';D='Reviews fileless activity artefacts';U='https://github.com/Orbdiff/Fileless/releases/latest'},
+    @{N='DPS-Analyzer';C='Orbdiff';D='Analyzes DPS data';U='https://github.com/Orbdiff/DPS-Analyzer/releases/latest'},
+    @{N='UserAssistView';C='Orbdiff';D='Parses UserAssist registry artefacts';U='https://github.com/Orbdiff/UserAssistView/releases/latest'},
+    @{N='JournalParser';C='Orbdiff';D='Parses NTFS USN journal entries';U='https://github.com/Orbdiff/JournalParser/releases/latest'},
+    @{N='InjGen';C='Orbdiff';D='Inspects Java instrumentation artefacts';U='https://github.com/Orbdiff/InjGen/releases/latest'},
+    @{N='USBDetector';C='Orbdiff';D='Reviews USB device history';U='https://github.com/Orbdiff/USBDetector/releases/latest'},
+    @{N='PFTrace';C='Orbdiff';D='Analyzes rundll32 and regsvr32 prefetch';U='https://github.com/Orbdiff/PFTrace/releases/latest'},
+    @{N='CheckDeletedUSN';C='Orbdiff';D='Compares USN timestamps with boot time';U='https://github.com/Orbdiff/CheckDeletedUSN/releases/latest'},
+    @{N='JARParser';C='Orbdiff';D='Parses JAR-related prefetch strings';U='https://github.com/Orbdiff/JARParser/releases/latest'},
+    @{N='MFT-HardLink';C='Orbdiff';D='Finds hard-link entries in the MFT';U='https://github.com/Orbdiff/MFT-HardLink/releases/latest'},
+    @{N='AmcacheParser (Orbdiff)';C='Orbdiff';D='Parses Amcache execution records';U='https://github.com/Orbdiff/AmcacheParser/releases/latest'},
+    @{N='BAM-parser';C='Spokwn';D='Parses BAM entries';U='https://github.com/spokwn/BAM-parser/releases/latest'},
+    @{N='PathsParser';C='Spokwn';D='Extracts and reviews executable paths';U='https://github.com/spokwn/PathsParser/releases/latest'},
+    @{N='JournalTrace';C='Spokwn';D='Reviews file activity in the USN journal';U='https://github.com/spokwn/JournalTrace/releases/latest'},
+    @{N='KernelLiveDumpTool';C='Spokwn';D='Kernel memory dump utility';U='https://github.com/spokwn/KernelLiveDumpTool/releases/latest'},
+    @{N='BamDeletedKeys';C='Spokwn';D='Finds deleted BAM registry keys';U='https://github.com/spokwn/BamDeletedKeys/releases/latest'},
+    @{N='Espouken Tool';C='Spokwn';D='Forensics toolkit project';U='https://github.com/spokwn/Tool/releases/latest'},
+    @{N='pcasvc-executed';C='Spokwn';D='Parses PCA service execution records';U='https://github.com/spokwn/pcasvc-executed/releases/latest'},
+    @{N='process-parser';C='Spokwn';D='Parses process execution artefacts';U='https://github.com/spokwn/process-parser/releases/latest'},
+    @{N='prefetch-parser';C='Spokwn';D='Parses Windows prefetch files';U='https://github.com/spokwn/prefetch-parser/releases/latest'},
+    @{N='ActivitiesCache';C='Spokwn';D='Parses ActivitiesCache history';U='https://github.com/spokwn/ActivitiesCache-execution/releases/latest'},
+    @{N='MeowDoomsdayFucker';C='Tonynoh';D='Reviews known Doomsday client artefacts';U='https://github.com/MeowTonynoh/MeowDoomsdayFucker/releases/latest'},
+    @{N='MeowModAnalyzer';C='Tonynoh';D='Mod-file analysis project';U='https://github.com/MeowTonynoh/MeowModAnalyzer'},
+    @{N='MeowResolver';C='Tonynoh';D='Resolves obfuscated binary strings';U='https://github.com/MeowTonynoh/MeowResolver/releases/latest'},
+    @{N='MeowNovowareFucker';C='Tonynoh';D='Reviews known Novoware artefacts';U='https://github.com/MeowTonynoh/MeowNovowareFucker/releases/latest'},
+    @{N='MeowImportsChecker';C='Tonynoh';D='Checks PE imports';U='https://github.com/MeowTonynoh/MeowImportsChecker/releases/latest'},
+    @{N='MeowClientsFucker';C='Tonynoh';D='Reviews known client artefacts';U='https://github.com/MeowTonynoh/MeowClientFucker/releases/latest'},
+    @{N='AltDetector';C='Praiselily';D='Account information utility; review privacy before use';U='https://github.com/praiselily/AltDetector/releases/latest'},
+    @{N='Collector';C='Praiselily';D='Collection utility project page';U='https://github.com/praiselily/lilith-ps'},
+    @{N='CommonDirectories';C='Praiselily';D='Lists common directories';U='https://github.com/praiselily/lilith-ps'},
+    @{N='DoomsdayFinder';C='Praiselily';D='Searches for application artefacts';U='https://github.com/praiselily/lilith-ps'},
+    @{N='HarddiskConverter';C='Praiselily';D='Converts Windows device paths';U='https://github.com/praiselily/lilith-ps'},
+    @{N='IHateScreensharing';C='Praiselily';D='Screenshare review script project';U='https://github.com/praiselily/lilith-ps'},
+    @{N='SchedulesV2';C='Praiselily';D='Reviews scheduled tasks';U='https://github.com/praiselily/lilith-ps'},
+    @{N='Service-Enabler';C='Praiselily';D='Service configuration utility project';U='https://github.com/praiselily/lilith-ps'},
+    @{N='Services';C='Praiselily';D='Lists and analyzes Windows services';U='https://github.com/praiselily/lilith-ps'},
+    @{N='ShellSearch';C='Praiselily';D='Searches PowerShell event logs';U='https://github.com/praiselily/lilith-ps'},
+    @{N='SignedScheduledTasks';C='Praiselily';D='Reviews scheduled-task signatures';U='https://github.com/praiselily/lilith-ps'},
+    @{N='Spokwn-Collect';C='Praiselily';D='Collection utility project page';U='https://github.com/praiselily/lilith-ps'},
+    @{N='ComputerActivityView';C='Others';D='Timeline of computer activity events';U='https://www.nirsoft.net/utils/computer_activity_view.html'},
+    @{N='AmcacheParser';C='Others';D='Parses Amcache data';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='SystemInformer';C='Others';D='Process and system inspector';U='https://www.systeminformer.com/'},
+    @{N='DIE-engine';C='Others';D='Detects file type, packer and compiler';U='https://github.com/horsicq/DIE-engine/releases'},
+    @{N='RegistryScanner';C='Others';D='Registry scanning utility';U='https://github.com/Inkenal/RegistryScanner/releases'},
+    @{N='VigilsTaskParser';C='Others';D='Parses scheduled tasks';U='https://github.com/Inkenal/TaskParser/releases'},
+    @{N='MarsPixelDumpAnalyzer';C='Others';D='Memory dump analysis project';U='https://github.com/zedoonvm1/MarsPixelDumpAnalyzer/releases'},
+    @{N='Storm Fuser Finder';C='Others';D='Fuser artefact review utility';U='https://github.com/Sorted1/StormSS-Fuser-Finder/releases'},
+    @{N='Recaf';C='Others';D='Java bytecode editor and decompiler';U='https://github.com/Col-E/Recaf/releases'},
+    @{N='MSC Event Viewer';C='Others';D='Event log viewer';U='https://github.com/piespeas/MSC-Event-Viewer/releases'},
+    @{N='DQRKIS-FUCKER';C='Others';D='Reviews known application artefacts';U='https://github.com/cheesecatlol/DQRKIS-FUCKER'},
+    @{N='Jarabel';C='Others';D='Locates and reviews JAR files';U='https://github.com/nay-cat/Jarabel/releases'},
+    @{N='Luyten';C='Others';D='Java decompiler GUI';U='https://github.com/deathmarine/Luyten/releases'},
+    @{N='VMAware';C='Others';D='Virtual machine detection library';U='https://github.com/NotRequiem/VMAware/releases'},
+    @{N='Velociraptor';C='Others';D='Endpoint DFIR and threat hunting';U='https://github.com/Velocidex/velociraptor/releases'},
+    @{N='NTFS Parser';C='Others';D='NTFS MFT, BitLocker and USN parser';U='https://github.com/thewhiteninja/ntfstool/releases'},
+    @{N='Hayabusa';C='Others';D='Forensics timeline generator';U='https://github.com/Yamato-Security/hayabusa/releases'},
+    @{N='Everything';C='Others';D='Fast filename search';U='https://www.voidtools.com/downloads/'},
+    @{N='HxD';C='Others';D='Hex editor';U='https://mh-nexus.de/en/hxd/'},
+    @{N='bstrings';C='Zimmerman';D='String search with regex and YARA';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='JLECmd';C='Zimmerman';D='Parses Jump List files';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='JumpListExplorer';C='Zimmerman';D='Jump List explorer';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='MFTECmd';C='Zimmerman';D='Parses MFT and USN journal';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='PECmd';C='Zimmerman';D='Parses Windows prefetch files';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='RecentFileCacheParser';C='Zimmerman';D='Parses RecentFileCache data';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='RegistryExplorer';C='Zimmerman';D='Registry hive explorer';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='ShellBagsExplorer';C='Zimmerman';D='ShellBags explorer';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='SrumECmd';C='Zimmerman';D='Parses SRUM database';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='TimelineExplorer';C='Zimmerman';D='CSV timeline viewer';U='https://ericzimmerman.github.io/#!index.md'},
+    @{N='FullEventLogView';C='NirSoft';D='Views Windows event logs';U='https://www.nirsoft.net/utils/fulleventlogview.zip'},
+    @{N='NetworkUsageView';C='NirSoft';D='Shows network usage per process';U='https://www.nirsoft.net/utils/networkusageview.zip'},
+    @{N='BrowserDownloadsView';C='NirSoft';D='Views browser download history';U='https://www.nirsoft.net/utils/browserdownloadsview.zip'},
+    @{N='AlternateStreamView';C='NirSoft';D='Views NTFS alternate streams';U='https://www.nirsoft.net/utils/alternatestreamview.zip'},
+    @{N='USBDeview';C='NirSoft';D='Lists connected USB device history';U='https://www.nirsoft.net/utils/usbdeview.zip'},
+    @{N='OpenSaveFilesView';C='NirSoft';D='Views files opened or saved via dialogs';U='https://www.nirsoft.net/utils/opensavefilesview.zip'},
+    @{N='ExecutedProgramsList';C='NirSoft';D='Lists programs run from Windows';U='https://www.nirsoft.net/utils/executedprogramslist.zip'},
+    @{N='TaskSchedulerView';C='NirSoft';D='Views scheduled tasks';U='https://www.nirsoft.net/utils/taskschedulerview.zip'},
+    @{N='JumpListsView';C='NirSoft';D='Views Jump List history';U='https://www.nirsoft.net/utils/jumplistsview.zip'},
+    @{N='WinPrefetchView';C='NirSoft';D='Views Windows prefetch details';U='https://www.nirsoft.net/utils/winprefetchview.zip'},
+    @{N='RegScanner';C='NirSoft';D='Scans registry values and patterns';U='https://www.nirsoft.net/utils/regscanner.zip'},
+    @{N='ShellBagsView';C='NirSoft';D='Views ShellBags folder history';U='https://www.nirsoft.net/utils/shellbagsview.zip'},
+    @{N='LastActivityView';C='NirSoft';D='Timeline of recent system activity';U='https://www.nirsoft.net/utils/lastactivityview.zip'},
+    @{N='.NET Desktop Runtime';C='Dependencies';D='Microsoft .NET desktop runtime downloads';U='https://dotnet.microsoft.com/en-us/download/dotnet'},
+    @{N='Visual C++ Redistributable';C='Dependencies';D='Microsoft Visual C++ runtime';U='https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist'}
 )
 
+# Palette
+$navy = [Drawing.Color]::FromArgb(24,52,88)
+$blue = [Drawing.Color]::FromArgb(35,112,210)
+$pale = [Drawing.Color]::FromArgb(235,244,255)
+$white = [Drawing.Color]::White
+$muted = [Drawing.Color]::FromArgb(94,117,148)
 
-[xml]$xaml = @'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="TraceX" Height="800" Width="1180" MinHeight="650" MinWidth="980" WindowStartupLocation="CenterScreen" Background="#090F1D" Foreground="#F3F6FF" FontFamily="Segoe UI">
- <Grid>
-  <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-  <Border Grid.Column="0" Background="#0D1729" BorderBrush="#1C2A42" BorderThickness="0,0,1,0">
-   <DockPanel Margin="16">
-    <StackPanel DockPanel.Dock="Top" Margin="4,12,4,28">
-     <TextBlock Text="TRACEX" FontSize="27" FontWeight="Bold" Foreground="#78AFFF"/>
-     <TextBlock Text="SCREENSHARE TOOLKIT" FontSize="9" Foreground="#7F91AE" Margin="2,4,0,0"/>
-    </StackPanel>
-    <StackPanel x:Name="NavPanel" DockPanel.Dock="Top"/>
-    <StackPanel DockPanel.Dock="Bottom" Margin="4,0,4,10">
-     <Border Background="#14233A" CornerRadius="9" Padding="10">
-      <StackPanel><TextBlock Text="TRACEX STATUS" FontSize="10" FontWeight="Bold" Foreground="#85B8FF"/><TextBlock Text="Ready to use" FontSize="12" Margin="0,5,0,0" Foreground="#D7E4F8"/></StackPanel>
-     </Border>
-     <TextBlock Text="TraceX • PowerShell Edition" Foreground="#62738E" FontSize="10" Margin="2,12,0,0"/>
-    </StackPanel>
-   </DockPanel>
-  </Border>
-  <Grid Grid.Column="1" Margin="26,22,26,18">
-   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-   <Grid Grid.Row="0" Margin="0,0,0,18">
-    <StackPanel><TextBlock x:Name="PageTitle" Text="Dashboard" FontSize="25" FontWeight="Bold"/><TextBlock x:Name="PageSubtitle" Text="Welcome back to TraceX" Foreground="#8D9AB5" FontSize="12" Margin="1,4,0,0"/></StackPanel>
-    <Border HorizontalAlignment="Right" Background="#14233A" CornerRadius="8" Padding="12,7"><TextBlock Text="BLUE / DARK THEME" Foreground="#9CC5FF" FontSize="10" FontWeight="SemiBold"/></Border>
-   </Grid>
-   <Grid Grid.Row="1">
-    <Grid x:Name="DashboardPage" Visibility="Visible">
-     <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
-      <Border Background="#11213A" CornerRadius="14" Padding="22" Margin="0,0,0,16">
-       <StackPanel><TextBlock Text="Welcome to TraceX" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF"/><TextBlock Text="Your tools, organized in one place." Foreground="#A7B8D2" FontSize="13" Margin="0,7,0,16"/><Button x:Name="GoToolsButton" Content="OPEN TOOLS  →" Width="155" Height="38" HorizontalAlignment="Left" Background="#3478D4" Foreground="White" BorderThickness="0" FontWeight="Bold" Cursor="Hand"/></StackPanel>
-      </Border>
-      <UniformGrid Columns="3" Margin="0,0,0,16">
-       <Border Background="#111D31" CornerRadius="10" Padding="15" Margin="0,0,10,0"><StackPanel><TextBlock Text="TOOLS" Foreground="#8DA2C2" FontSize="10"/><TextBlock x:Name="ToolCount" Text="0" FontSize="25" FontWeight="Bold" Foreground="#80B6FF" Margin="0,5,0,0"/></StackPanel></Border>
-       <Border Background="#111D31" CornerRadius="10" Padding="15" Margin="0,0,10,0"><StackPanel><TextBlock Text="CATEGORIES" Foreground="#8DA2C2" FontSize="10"/><TextBlock x:Name="CategoryCount" Text="0" FontSize="25" FontWeight="Bold" Foreground="#80B6FF" Margin="0,5,0,0"/></StackPanel></Border>
-       <Border Background="#111D31" CornerRadius="10" Padding="15"><StackPanel><TextBlock Text="SESSION" Foreground="#8DA2C2" FontSize="10"/><TextBlock Text="Active" FontSize="25" FontWeight="Bold" Foreground="#80B6FF" Margin="0,5,0,0"/></StackPanel></Border>
-      </UniformGrid>
-      <TextBlock Text="QUICK ACCESS" Foreground="#91A7C8" FontSize="11" FontWeight="Bold" Margin="2,4,0,10"/>
-      <WrapPanel>
-       <Button x:Name="QuickSearchButton" Content="SEARCH TOOLS" Width="150" Height="42" Margin="0,0,10,10" Background="#1B3455" Foreground="White" BorderBrush="#355C8C" Cursor="Hand"/>
-       <Button x:Name="QuickActivityButton" Content="VIEW ACTIVITY" Width="150" Height="42" Margin="0,0,10,10" Background="#1B3455" Foreground="White" BorderBrush="#355C8C" Cursor="Hand"/>
-      </WrapPanel>
-     </StackPanel></ScrollViewer>
-    </Grid>
-    <Grid x:Name="ToolsPage" Visibility="Collapsed">
-     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-     <Grid Grid.Row="0" Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="230"/></Grid.ColumnDefinitions><TextBlock Text="Browse the available tools by category." Foreground="#8D9AB5" VerticalAlignment="Center"/><TextBox x:Name="SearchBox" Grid.Column="1" Height="34" Padding="10,6" Background="#151F35" Foreground="White" BorderBrush="#2D4165" CaretBrush="White" VerticalContentAlignment="Center"/></Grid>
-     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ToolGroups"/></ScrollViewer>
-    </Grid>
-    <Grid x:Name="ActivityPage" Visibility="Collapsed">
-     <StackPanel><TextBlock Text="RECENT ACTIVITY" FontSize="13" FontWeight="Bold" Foreground="#91A7C8" Margin="0,0,0,10"/><Border Background="#111D31" CornerRadius="10" Padding="14"><ScrollViewer MaxHeight="540"><StackPanel x:Name="ActivityList"><TextBlock Text="No tools opened yet." Foreground="#91A0B8"/></StackPanel></ScrollViewer></Border></StackPanel>
-    </Grid>
-    <Grid x:Name="SettingsPage" Visibility="Collapsed">
-     <StackPanel><TextBlock Text="APP SETTINGS" FontSize="13" FontWeight="Bold" Foreground="#91A7C8" Margin="0,0,0,12"/>
-      <Border Background="#111D31" CornerRadius="10" Padding="16" Margin="0,0,0,12"><DockPanel><StackPanel><TextBlock Text="Button animations" FontWeight="SemiBold"/><TextBlock Text="Hover highlight on tool buttons" Foreground="#8798B3" FontSize="11" Margin="0,4,0,0"/></StackPanel><CheckBox x:Name="AnimationToggle" IsChecked="True" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="White"/></DockPanel></Border>
-      <Border Background="#111D31" CornerRadius="10" Padding="16"><StackPanel><TextBlock Text="About TraceX" FontWeight="SemiBold"/><TextBlock Text="TraceX its a ss tool to chatch cheaters" Foreground="#A6B5CC" FontSize="12" Margin="0,7,0,0"/><TextBlock Text="PowerShell WPF • Button grid interface" Foreground="#7185A4" FontSize="10" Margin="0,5,0,0"/></StackPanel></Border>
-     </StackPanel>
-    </Grid>
-   </Grid>
-   <DockPanel Grid.Row="2" Margin="0,14,0,0"><TextBlock x:Name="StatusText" Text="Ready" Foreground="#8493AE" FontSize="11" VerticalAlignment="Center"/><TextBlock Text="TraceX" Foreground="#5E7194" FontSize="11" DockPanel.Dock="Right"/></DockPanel>
-  </Grid>
- </Grid>
-</Window>
-'@
+$form = [System.Windows.Forms.Form]::new()
+$form.Text = 'TraceX'
+$form.StartPosition = 'CenterScreen'
+$form.Size = [System.Drawing.Size]::new(1120,720)
+$form.MinimumSize = [System.Drawing.Size]::new(900,600)
+$form.BackColor = [Drawing.Color]::FromArgb(246,249,255)
+$form.Font = [System.Drawing.Font]::new('Segoe UI',9)
 
-$reader = New-Object System.Xml.XmlNodeReader $xaml
-$window = [Windows.Markup.XamlReader]::Load($reader)
-$navPanel = $window.FindName('NavPanel')
-$groupsPanel = $window.FindName('ToolGroups')
-$searchBox = $window.FindName('SearchBox')
-$statusText = $window.FindName('StatusText')
-$pages = @{
-    Dashboard = $window.FindName('DashboardPage')
-    Tools = $window.FindName('ToolsPage')
-    Activity = $window.FindName('ActivityPage')
-    Settings = $window.FindName('SettingsPage')
-}
-$activityList = $window.FindName('ActivityList')
-$activity = New-Object System.Collections.Generic.List[string]
+$header = [System.Windows.Forms.Panel]::new()
+$header.Dock = 'Top'; $header.Height = 76; $header.BackColor = $white
+$form.Controls.Add($header)
+$logo = [System.Windows.Forms.Label]::new()
+$logo.Text = 'X'; $logo.Font = [System.Drawing.Font]::new('Segoe UI',25,[System.Drawing.FontStyle]::Bold)
+$logo.ForeColor = $white; $logo.BackColor = $blue; $logo.TextAlign = 'MiddleCenter'
+$logo.Location = [System.Drawing.Point]::new(22,16); $logo.Size = [System.Drawing.Size]::new(44,44)
+$header.Controls.Add($logo)
+$brand = [System.Windows.Forms.Label]::new()
+$brand.Text = 'TraceX'; $brand.Font = [System.Drawing.Font]::new('Segoe UI',22,[System.Drawing.FontStyle]::Bold)
+$brand.ForeColor = $navy; $brand.AutoSize = $true; $brand.Location = [System.Drawing.Point]::new(78,17)
+$header.Controls.Add($brand)
+$sub = [System.Windows.Forms.Label]::new()
+$sub.Text = 'TOOLS CATALOGUE  •  WHITE / BLUE EDITION'; $sub.ForeColor = $muted
+$sub.AutoSize = $true; $sub.Location = [System.Drawing.Point]::new(82,49); $sub.Font = [System.Drawing.Font]::new('Segoe UI',8,[System.Drawing.FontStyle]::Bold)
+$header.Controls.Add($sub)
 
-function Show-Page([string]$name) {
-    foreach ($key in $pages.Keys) { $pages[$key].Visibility = 'Collapsed' }
-    $pages[$name].Visibility = 'Visible'
-    $window.FindName('PageTitle').Text = $name
-    $window.FindName('PageSubtitle').Text = switch ($name) {
-        'Dashboard' { 'Welcome back to TraceX' }
-        'Tools' { 'Browse and launch your tools' }
-        'Activity' { 'See which tool pages you opened' }
-        'Settings' { 'Customize your TraceX experience' }
-    }
-    foreach ($child in $navPanel.Children) {
-        if ($child.Tag -eq $name) { $child.Background = '#244A78' } else { $child.Background = '#0D1729' }
-    }
-}
-foreach ($name in @('Dashboard','Tools','Activity','Settings')) {
-    $nav = New-Object Windows.Controls.Button
-    $nav.Content = "   $name"; $nav.Tag = $name; $nav.Height = 42; $nav.Margin = '0,0,0,7'
-    $nav.HorizontalContentAlignment = 'Left'; $nav.Padding = '12,0'
-    $nav.Background = '#0D1729'; $nav.Foreground = '#DCE8FA'; $nav.BorderThickness = 0
-    $nav.FontSize = 13; $nav.Cursor = [Windows.Input.Cursors]::Hand
-    $nav.Add_Click({ Show-Page ([string]$this.Tag) })
-    [void]$navPanel.Children.Add($nav)
-}
-function New-ToolButton($tool) {
-    $b = New-Object Windows.Controls.Button
-    $b.Content = $tool.N; $b.Tag = $tool; $b.Height = 42; $b.MinWidth = 145
-    $b.Margin = '0,0,10,10'; $b.Padding = '10,6'; $b.FontSize = 12; $b.FontWeight = 'SemiBold'
-    $b.Foreground = [Windows.Media.Brushes]::White
-    $b.Background = '#182A48'; $b.BorderBrush = '#355B91'; $b.BorderThickness = '1'
-    $b.Cursor = [Windows.Input.Cursors]::Hand
-    $b.Add_MouseEnter({ if ($window.FindName('AnimationToggle').IsChecked) { $this.Background = '#264C80' } })
-    $b.Add_MouseLeave({ $this.Background = '#182A48' })
-    $b.Add_Click({
-        $t = $this.Tag
-        try {
-            Start-Process $t.U
-            $statusText.Text = "Opened official page: $($t.N)"
-            $activity.Insert(0, "$(Get-Date -Format 'HH:mm:ss')  •  $($t.N)")
-            $activityList.Children.Clear()
-            foreach ($entry in $activity) {
-                $line = New-Object Windows.Controls.TextBlock
-                $line.Text = $entry; $line.Foreground = '#C5D3E8'; $line.Margin = '2,5,2,5'
-                [void]$activityList.Children.Add($line)
-            }
-        } catch { $statusText.Text = "Could not open: $($t.N)" }
+$side = [System.Windows.Forms.Panel]::new()
+$side.Dock = 'Left'; $side.Width = 205; $side.BackColor = $white; $form.Controls.Add($side)
+$catTitle = [System.Windows.Forms.Label]::new()
+$catTitle.Text = 'CATEGORIES'; $catTitle.Font = [System.Drawing.Font]::new('Segoe UI',8,[System.Drawing.FontStyle]::Bold)
+$catTitle.ForeColor = $muted; $catTitle.Location = [System.Drawing.Point]::new(18,20); $catTitle.AutoSize = $true
+$side.Controls.Add($catTitle)
+$category = [System.Windows.Forms.ListBox]::new()
+$category.Location = [System.Drawing.Point]::new(12,48); $category.Size = [System.Drawing.Size]::new(180,480)
+$category.BorderStyle = 'None'; $category.BackColor = $white; $category.ForeColor = $navy
+$category.Font = [System.Drawing.Font]::new('Segoe UI',10)
+$side.Controls.Add($category)
+$folderBtn = [System.Windows.Forms.Button]::new()
+$folderBtn.Text = 'Open TraceX folder'; $folderBtn.Location = [System.Drawing.Point]::new(12,545)
+$folderBtn.Size = [System.Drawing.Size]::new(180,36); $folderBtn.FlatStyle = 'Flat'
+$folderBtn.FlatAppearance.BorderColor = [Drawing.Color]::FromArgb(190,213,243)
+$folderBtn.BackColor = $pale; $folderBtn.ForeColor = $blue
+$side.Controls.Add($folderBtn)
+
+$main = [System.Windows.Forms.Panel]::new()
+$main.Dock = 'Fill'; $main.Padding = [System.Windows.Forms.Padding]::new(22,18,22,18); $form.Controls.Add($main)
+$heading = [System.Windows.Forms.Label]::new()
+$heading.Text = 'Browse tools'; $heading.Font = [System.Drawing.Font]::new('Segoe UI',18,[System.Drawing.FontStyle]::Bold)
+$heading.ForeColor = $navy; $heading.Location = [System.Drawing.Point]::new(22,18); $heading.AutoSize = $true
+$main.Controls.Add($heading)
+$search = [System.Windows.Forms.TextBox]::new()
+$search.Location = [System.Drawing.Point]::new(22,62); $search.Size = [System.Drawing.Size]::new(380,30)
+$search.Font = [System.Drawing.Font]::new('Segoe UI',10); $search.BorderStyle = 'FixedSingle'
+$main.Controls.Add($search)
+$hint = [System.Windows.Forms.Label]::new()
+$hint.Text = 'Search by tool name, category or description'; $hint.ForeColor = $muted
+$hint.Location = [System.Drawing.Point]::new(415,67); $hint.AutoSize = $true
+$main.Controls.Add($hint)
+$grid = [System.Windows.Forms.DataGridView]::new()
+$grid.Location = [System.Drawing.Point]::new(22,105); $grid.Size = [System.Drawing.Size]::new(850,440)
+$grid.Anchor = 'Top,Bottom,Left,Right'; $grid.ReadOnly = $true; $grid.AllowUserToAddRows = $false
+$grid.AllowUserToDeleteRows = $false; $grid.AllowUserToResizeRows = $false
+$grid.SelectionMode = 'FullRowSelect'; $grid.MultiSelect = $false; $grid.RowHeadersVisible = $false
+$grid.AutoSizeColumnsMode = 'Fill'; $grid.BackgroundColor = $white; $grid.BorderStyle = 'None'
+$grid.EnableHeadersVisualStyles = $false; $grid.ColumnHeadersDefaultCellStyle.BackColor = $pale
+$grid.ColumnHeadersDefaultCellStyle.ForeColor = $navy; $grid.ColumnHeadersDefaultCellStyle.Font = [System.Drawing.Font]::new('Segoe UI',9,[Drawing.FontStyle]::Bold)
+$grid.DefaultCellStyle.SelectionBackColor = [Drawing.Color]::FromArgb(213,231,255)
+$grid.DefaultCellStyle.SelectionForeColor = $navy; $grid.DefaultCellStyle.ForeColor = $navy
+$grid.RowTemplate.Height = 30
+[void]$grid.Columns.Add('Name','Tool'); [void]$grid.Columns.Add('Category','Category'); [void]$grid.Columns.Add('Description','Description')
+$grid.Columns['Name'].FillWeight = 25; $grid.Columns['Category'].FillWeight = 18; $grid.Columns['Description'].FillWeight = 57
+$main.Controls.Add($grid)
+$openBtn = [System.Windows.Forms.Button]::new()
+$openBtn.Text = 'OPEN OFFICIAL PAGE'; $openBtn.Location = [System.Drawing.Point]::new(22,558)
+$openBtn.Size = [System.Drawing.Size]::new(190,40); $openBtn.Anchor = 'Bottom,Left'
+$openBtn.BackColor = $blue; $openBtn.ForeColor = $white; $openBtn.FlatStyle = 'Flat'
+$openBtn.FlatAppearance.BorderSize = 0; $openBtn.Font = [System.Drawing.Font]::new('Segoe UI',9,[Drawing.FontStyle]::Bold)
+$main.Controls.Add($openBtn)
+$status = [System.Windows.Forms.Label]::new()
+$status.Text = ('Ready • {0} entries' -f $tools.Count); $status.ForeColor = $muted
+$status.Location = [System.Drawing.Point]::new(230,570); $status.AutoSize = $true; $status.Anchor = 'Bottom,Left'
+$main.Controls.Add($status)
+$side.BringToFront()
+$header.BringToFront()
+
+$categories = @('All') + @($tools | ForEach-Object { $_.C } | Sort-Object -Unique)
+foreach ($c in $categories) { [void]$category.Items.Add($c) }
+$category.SelectedIndex = 0
+function Update-ToolList {
+    $grid.Rows.Clear()
+    $cat = [string]$category.SelectedItem
+    $q = $search.Text.Trim()
+    $shown = @($tools | Where-Object {
+        ($cat -eq 'All' -or $_.C -eq $cat) -and
+        ([string]::IsNullOrWhiteSpace($q) -or ($_.N -like "*$q*" -or $_.C -like "*$q*" -or $_.D -like "*$q*"))
     })
-    return $b
+    foreach ($t in $shown) { [void]$grid.Rows.Add($t.N,$t.C,$t.D) }
+    $status.Text = ('Showing {0} of {1} tools' -f $shown.Count,$tools.Count)
 }
-function Build-ToolGroups([string]$filter) {
-    $groupsPanel.Children.Clear()
-    $filtered = @($tools | Where-Object { [string]::IsNullOrWhiteSpace($filter) -or $_.N -like "*$filter*" -or $_.C -like "*$filter*" })
-    foreach ($category in ($filtered.C | Sort-Object -Unique)) {
-        $header = New-Object Windows.Controls.TextBlock
-        $header.Text = $category.ToUpper(); $header.FontSize = 13; $header.FontWeight = 'Bold'
-        $header.Foreground = '#7AAEFF'; $header.Margin = '2,12,0,9'
-        [void]$groupsPanel.Children.Add($header)
-        $wrap = New-Object Windows.Controls.WrapPanel
-        foreach ($item in @($filtered | Where-Object C -eq $category)) { [void]$wrap.Children.Add((New-ToolButton $item)) }
-        [void]$groupsPanel.Children.Add($wrap)
-    }
-    if ($filtered.Count -eq 0) {
-        $empty = New-Object Windows.Controls.TextBlock; $empty.Text = 'No tools found.'
-        $empty.Foreground = '#C5D3E8'; $empty.Margin = '4,20,0,0'; [void]$groupsPanel.Children.Add($empty)
-    }
-    $statusText.Text = "$($filtered.Count) tools shown • Buttons open official pages"
+$category.Add_SelectedIndexChanged({ Update-ToolList })
+$search.Add_TextChanged({ Update-ToolList })
+$openSelected = {
+    if ($grid.SelectedRows.Count -eq 0) { [Windows.Forms.MessageBox]::Show('Select a tool first.','TraceX') | Out-Null; return }
+    $name = [string]$grid.SelectedRows[0].Cells[0].Value
+    $item = $tools | Where-Object { $_.N -eq $name } | Select-Object -First 1
+    if ($item) { Start-Process $item.U; $status.Text = "Opened official page: $name" }
 }
-$searchBox.Add_TextChanged({ Build-ToolGroups $searchBox.Text.Trim() })
-$window.FindName('GoToolsButton').Add_Click({ Show-Page 'Tools' })
-$window.FindName('QuickSearchButton').Add_Click({ Show-Page 'Tools'; $searchBox.Focus() })
-$window.FindName('QuickActivityButton').Add_Click({ Show-Page 'Activity' })
-$window.FindName('ToolCount').Text = [string]$tools.Count
-$window.FindName('CategoryCount').Text = [string](($tools.C | Sort-Object -Unique).Count)
-Build-ToolGroups ''
-Show-Page 'Dashboard'
-[void]$window.ShowDialog()
+$openBtn.Add_Click($openSelected)
+$grid.Add_CellDoubleClick({ param($s,$e) if ($e.RowIndex -ge 0) { & $openSelected } })
+$folderBtn.Add_Click({
+    $path = Join-Path $env:USERPROFILE 'Downloads\TraceX'
+    if (-not (Test-Path -LiteralPath $path)) { New-Item -ItemType Directory -Path $path -Force | Out-Null }
+    Start-Process explorer.exe -ArgumentList "`"$path`""
+})
+Update-ToolList
+[void]$form.ShowDialog()
