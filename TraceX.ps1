@@ -1,342 +1,215 @@
-# TraceX ScreenShare Scanner
-# PowerShell WPF interface - local, read-only diagnostics.
-# Run with: powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\TraceX.ps1"
+# TraceX - local read-only diagnostics launcher
+# Windows PowerShell 5.1 / WPF. No remote scripts are downloaded or executed.
+Add-Type -AssemblyName PresentationFramework
+Add-Type -AssemblyName PresentationCore
+Add-Type -AssemblyName WindowsBase
 
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+$ErrorActionPreference = 'Stop'
+$Root = Join-Path $env:LOCALAPPDATA 'TraceX'
+$LogDir = Join-Path $Root 'Logs'
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+
+$Categories = @(
+    [pscustomobject]@{ Name='OrbDiff'; Desc='Lokale Windows- en bestandssysteemcontroles'; Source='https://github.com/Orbdiff' }
+    [pscustomobject]@{ Name='Spokwn'; Desc='Systeemactiviteit en lokale logcontroles'; Source='https://github.com/spokwn' }
+    [pscustomobject]@{ Name='Tonynoh'; Desc='Lokale applicatie- en Java-controles'; Source='https://github.com/MeowTonynoh' }
+    [pscustomobject]@{ Name='PraiseLily'; Desc='Services, netwerk en Windows-configuratie'; Source='https://github.com/praiselily' }
+    [pscustomobject]@{ Name='RedLotus'; Desc='Windows-beveiligings- en integriteitsinformatie'; Source='https://github.com/RedLotus' }
+    [pscustomobject]@{ Name='DetectAC'; Desc='Algemene lokale diagnose'; Source='https://detect.ac' }
+    [pscustomobject]@{ Name='NirSoft'; Desc='Windows-hulpprogramma’s en systeeminformatie'; Source='https://www.nirsoft.net/' }
+    [pscustomobject]@{ Name='Eric Zimmerman'; Desc='Forensische bestandsanalyse-informatie'; Source='https://ericzimmerman.github.io/' }
+    [pscustomobject]@{ Name='Scripts'; Desc='Veilige, ingebouwde PowerShell-diagnoseopdrachten'; Source='https://learn.microsoft.com/powershell/' }
+    [pscustomobject]@{ Name='Dependencies'; Desc='Benodigde Windows-onderdelen controleren'; Source='https://learn.microsoft.com/windows/' }
+    [pscustomobject]@{ Name='Others'; Desc='Overige ingebouwde Windows-diagnose'; Source='https://learn.microsoft.com/powershell/' }
+)
+
+$Tools = @(
+    [pscustomobject]@{ Category='OrbDiff'; Name='Systeeminformatie'; Description='Toont Windows-versie, pc-naam en opstarttijd.'; Command='systeminfo' }
+    [pscustomobject]@{ Category='OrbDiff'; Name='Schijfstatus'; Description='Toont lokale schijven en vrije ruimte.'; Command='Get-Volume | Format-Table DriveLetter,FileSystemLabel,FileSystem,Size,SizeRemaining -AutoSize' }
+    [pscustomobject]@{ Category='OrbDiff'; Name='Omgevingsvariabelen'; Description='Toont algemene omgevingsvariabelen van deze Windows-gebruiker.'; Command='Get-ChildItem Env: | Sort-Object Name | Format-Table -AutoSize' }
+
+    [pscustomobject]@{ Category='Spokwn'; Name='Recente Windows-fouten'; Description='Toont recente foutmeldingen uit het Windows-logboek.'; Command='Get-WinEvent -FilterHashtable @{LogName="System"; Level=2} -MaxEvents 30 | Format-List TimeCreated,Id,ProviderName,Message' }
+    [pscustomobject]@{ Category='Spokwn'; Name='Actieve services'; Description='Toont services die momenteel draaien.'; Command='Get-Service | Where-Object Status -eq "Running" | Sort-Object DisplayName | Format-Table Status,Name,DisplayName -AutoSize' }
+    [pscustomobject]@{ Category='Spokwn'; Name='Opstarttijd'; Description='Toont wanneer Windows voor het laatst is gestart.'; Command='(Get-CimInstance Win32_OperatingSystem).LastBootUpTime' }
+
+    [pscustomobject]@{ Category='Tonynoh'; Name='Java-installaties'; Description='Zoekt naar beschikbare Java-versies.'; Command='where.exe java; java -version' }
+    [pscustomobject]@{ Category='Tonynoh'; Name='Minecraft-map'; Description='Controleert alleen of de standaard Minecraft-map bestaat.'; Command='$p=Join-Path $env:APPDATA ".minecraft"; if(Test-Path $p){Get-Item $p | Select-Object FullName,CreationTime,LastWriteTime}else{"Minecraft-map niet gevonden"}' }
+    [pscustomobject]@{ Category='Tonynoh'; Name='Java-processen'; Description='Toont actieve Java-processen, zonder geheugendumps te maken.'; Command='Get-Process java,javaw -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,StartTime,CPU' }
+
+    [pscustomobject]@{ Category='PraiseLily'; Name='Netwerkconfiguratie'; Description='Toont netwerkadapters en IP-configuratie.'; Command='Get-NetIPConfiguration | Format-List InterfaceAlias,IPv4Address,IPv4DefaultGateway,DNSServer' }
+    [pscustomobject]@{ Category='PraiseLily'; Name='Firewallstatus'; Description='Toont de status van Windows Firewall-profielen.'; Command='Get-NetFirewallProfile | Format-Table Name,Enabled,DefaultInboundAction,DefaultOutboundAction -AutoSize' }
+    [pscustomobject]@{ Category='PraiseLily'; Name='Windows-services'; Description='Zoekt services met een foutstatus of die gestopt zijn.'; Command='Get-Service | Where-Object Status -eq "Stopped" | Select-Object -First 50 Status,Name,DisplayName | Format-Table -AutoSize' }
+
+    [pscustomobject]@{ Category='RedLotus'; Name='Defenderstatus'; Description='Toont de status van Microsoft Defender.'; Command='Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,AntispywareEnabled,AntivirusSignatureLastUpdated | Format-List' }
+    [pscustomobject]@{ Category='RedLotus'; Name='Windows-update'; Description='Toont Windows-versie en buildnummer.'; Command='Get-ComputerInfo | Select-Object WindowsProductName,WindowsVersion,OsBuildNumber,OsArchitecture | Format-List' }
+
+    [pscustomobject]@{ Category='DetectAC'; Name='Actieve processen'; Description='Toont actieve processen met naam, ID en geheugengebruik.'; Command='Get-Process | Sort-Object CPU -Descending | Select-Object -First 40 ProcessName,Id,CPU,WorkingSet64 | Format-Table -AutoSize' }
+    [pscustomobject]@{ Category='DetectAC'; Name='Geïnstalleerde programma’s'; Description='Toont programma’s uit de standaard Windows uninstall-registersleutels.'; Command='$keys="HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*","HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*"; Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object DisplayName | Select-Object DisplayName,DisplayVersion,Publisher | Sort-Object DisplayName | Format-Table -AutoSize' }
+
+    [pscustomobject]@{ Category='NirSoft'; Name='USB-apparaten'; Description='Toont USB-apparaten die Windows momenteel registreert.'; Command='Get-PnpDevice -PresentOnly | Where-Object InstanceId -Like "USB*" | Select-Object Status,Class,FriendlyName | Format-Table -AutoSize' }
+    [pscustomobject]@{ Category='NirSoft'; Name='Netwerkadapters'; Description='Toont netwerkadapters die Windows herkent.'; Command='Get-NetAdapter | Format-Table Name,InterfaceDescription,Status,LinkSpeed -AutoSize' }
+
+    [pscustomobject]@{ Category='Eric Zimmerman'; Name='Bestands-hashes'; Description='Bereken SHA256-hashes van een bestand dat je zelf kiest.'; Command='Write-Host "Gebruik: Get-FileHash -Algorithm SHA256 -LiteralPath <bestandspad>" -ForegroundColor Cyan' }
+    [pscustomobject]@{ Category='Eric Zimmerman'; Name='Bestandseigenschappen'; Description='Laat je zelf een bestand kiezen en toont de basisgegevens.'; Command='Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.OpenFileDialog; if($d.ShowDialog() -eq "OK"){Get-Item -LiteralPath $d.FileName | Format-List FullName,Length,CreationTime,LastWriteTime,LastAccessTime,Attributes}' }
+
+    [pscustomobject]@{ Category='Scripts'; Name='PowerShell-uitvoering'; Description='Toont de PowerShell-versie en huidige sessie-informatie.'; Command='$PSVersionTable | Format-List; Get-Location' }
+    [pscustomobject]@{ Category='Scripts'; Name='Windows-omgeving'; Description='Toont basisinformatie over de huidige Windows-omgeving.'; Command='Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,BuildNumber,OSArchitecture,LastBootUpTime | Format-List' }
+
+    [pscustomobject]@{ Category='Dependencies'; Name='PowerShell-versie'; Description='Controleert welke PowerShell-versie actief is.'; Command='$PSVersionTable | Format-List' }
+    [pscustomobject]@{ Category='Dependencies'; Name='.NET-versies'; Description='Toont geïnstalleerde .NET runtimes.'; Command='dotnet --list-runtimes' }
+    [pscustomobject]@{ Category='Dependencies'; Name='Windows-onderdelen'; Description='Controleert of veelgebruikte Windows-opdrachten beschikbaar zijn.'; Command='Get-Command powershell.exe,cmd.exe,systeminfo.exe,ipconfig.exe,dotnet.exe -ErrorAction SilentlyContinue | Select-Object Name,Source | Format-Table -AutoSize' }
+
+    [pscustomobject]@{ Category='Others'; Name='Taakbeheer-processen'; Description='Opent de Windows Taakbeheer-app.'; Command='Start-Process taskmgr.exe' }
+    [pscustomobject]@{ Category='Others'; Name='Apparaatbeheer'; Description='Opent Windows Apparaatbeheer.'; Command='Start-Process devmgmt.msc' }
+    [pscustomobject]@{ Category='Others'; Name='Systeeminformatie'; Description='Opent het ingebouwde Windows-venster Systeeminformatie.'; Command='Start-Process msinfo32.exe' }
+)
 
 [xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="TraceX | ScreenShare Scanner"
-        Height="650" Width="980" MinHeight="580" MinWidth="850"
-        WindowStartupLocation="CenterScreen"
-        Background="#071321" Foreground="#F3F8FF">
+        Title="TraceX" Height="760" Width="1180" MinHeight="650" MinWidth="980"
+        WindowStartupLocation="CenterScreen" Background="#080D18" Foreground="#F4F7FF"
+        FontFamily="Segoe UI">
   <Window.Resources>
-    <Style x:Key="NavButton" TargetType="Button">
-      <Setter Property="Background" Value="#102A46"/>
-      <Setter Property="Foreground" Value="#EAF4FF"/>
-      <Setter Property="BorderBrush" Value="#267FEA"/>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#F4F7FF"/>
+      <Setter Property="Background" Value="#14243D"/>
+      <Setter Property="BorderBrush" Value="#24466F"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Padding" Value="15,12"/>
-      <Setter Property="Margin" Value="0,6,0,0"/>
-      <Setter Property="FontSize" Value="14"/>
-      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="Margin" Value="4"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="Border" Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="8" Padding="{TemplateBinding Padding}">
-              <ContentPresenter VerticalAlignment="Center"/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Border" Property="Background" Value="#19416B"/>
-                <Setter TargetName="Border" Property="BorderBrush" Value="#70B7FF"/>
-              </Trigger>
-              <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Border" Property="Background" Value="#20568A"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
+      <Setter Property="FontSize" Value="13"/>
     </Style>
-    <Style x:Key="ActionButton" TargetType="Button">
-      <Setter Property="Background" Value="#1765B5"/>
-      <Setter Property="Foreground" Value="White"/>
-      <Setter Property="BorderBrush" Value="#69B5FF"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Padding" Value="16,9"/>
-      <Setter Property="Margin" Value="5"/>
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+    <Style TargetType="ListBoxItem">
+      <Setter Property="Foreground" Value="#DCE8FA"/>
+      <Setter Property="Padding" Value="12,11"/>
+      <Setter Property="Margin" Value="4,2"/>
+      <Setter Property="Background" Value="#101B2D"/>
     </Style>
   </Window.Resources>
-
-  <Grid Margin="24">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="*"/>
-      <RowDefinition Height="Auto"/>
-    </Grid.RowDefinitions>
-
-    <DockPanel Grid.Row="0" Margin="0,0,0,20">
-      <StackPanel Orientation="Horizontal">
-        <Border Width="62" Height="62" CornerRadius="14" Background="#102F50"
-                BorderBrush="#328EF2" BorderThickness="1" Margin="0,0,14,0">
-          <TextBlock x:Name="LogoX" Text="X" FontSize="43" FontWeight="Bold"
-                     Foreground="#69B5FF" HorizontalAlignment="Center"
-                     VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
-            <TextBlock.RenderTransform>
-              <RotateTransform x:Name="XRotation"/>
-            </TextBlock.RenderTransform>
-          </TextBlock>
-        </Border>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="TraceX" FontSize="30" FontWeight="Bold"/>
-          <TextBlock Text="SCREENSHARE SCANNER  /  VERSION 1.0"
-                     FontSize="10" Foreground="#79BFFF"/>
+  <Grid Margin="18">
+    <Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition Height="*"/><RowDefinition Height="32"/></Grid.RowDefinitions>
+    <Border Grid.Row="0" Background="#0E192B" CornerRadius="14" BorderBrush="#1E3D63" BorderThickness="1" Padding="18">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+          <Border Width="42" Height="42" CornerRadius="10" Background="#1677F2" Margin="0,0,13,0">
+            <TextBlock x:Name="LogoX" Text="X" FontSize="29" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><TextBlock.RenderTransform><RotateTransform Angle="0"/></TextBlock.RenderTransform></TextBlock>
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="TraceX" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF"/>
+            <TextBlock Text="TOOLS • LOCAL DIAGNOSTICS" FontSize="10" Foreground="#6FAEFF" FontWeight="SemiBold"/>
+          </StackPanel>
         </StackPanel>
-      </StackPanel>
-      <Border DockPanel.Dock="Right" Background="#102A46" BorderBrush="#267FEA"
-              BorderThickness="1" CornerRadius="15" Padding="12,7"
-              VerticalAlignment="Center">
-        <TextBlock Text="●  LOCAL  •  READ-ONLY" Foreground="#91C9FF"
-                   FontSize="11" FontWeight="Bold"/>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <TextBox x:Name="SearchBox" Width="245" Height="34" Padding="9,6" Background="#0A1322" Foreground="White" BorderBrush="#24466F" BorderThickness="1" FontSize="13" VerticalContentAlignment="Center"/>
+          <Button x:Name="RefreshButton" Content="Vernieuwen" Width="110"/>
+          <Button x:Name="FolderButton" Content="Tools-map" Width="100"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Row="1" Margin="0,16,0,12">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="235"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Background="#0D1727" CornerRadius="14" BorderBrush="#1A3557" BorderThickness="1" Padding="10">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="CATEGORIEËN" Foreground="#6FAEFF" FontSize="11" FontWeight="Bold" Margin="10,8,0,12"/>
+          <ListBox x:Name="CategoryList" Background="Transparent" BorderThickness="0"/>
+        </DockPanel>
       </Border>
-    </DockPanel>
-
-    <Grid Grid.Row="1">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="218"/>
-        <ColumnDefinition Width="*"/>
-      </Grid.ColumnDefinitions>
-
-      <StackPanel Grid.Column="0">
-        <TextBlock Text="TRACE MENU" Foreground="#79BFFF" FontSize="11"
-                   FontWeight="Bold" Margin="3,0,0,8"/>
-        <Button x:Name="DashBtn" Style="{StaticResource NavButton}" Content="▦   Dashboard"/>
-        <Button x:Name="SystemBtn" Style="{StaticResource NavButton}" Content="▣   Systeem"/>
-        <Button x:Name="ProcBtn" Style="{StaticResource NavButton}" Content="≡   Processen"/>
-        <Button x:Name="MinecraftBtn" Style="{StaticResource NavButton}" Content="◆   Minecraft"/>
-        <Button x:Name="ScanBtn" Style="{StaticResource NavButton}" Content="⟳   Scan uitvoeren"/>
-        <Button x:Name="ExitBtn" Style="{StaticResource NavButton}" Content="×   Afsluiten"/>
-        <Border Background="#0C2036" BorderBrush="#1D4B78" BorderThickness="1"
-                CornerRadius="9" Padding="12" Margin="0,22,0,0">
-          <StackPanel>
-            <TextBlock Text="TRACEX INFO" Foreground="#79BFFF"
-                       FontSize="10" FontWeight="Bold"/>
-            <TextBlock Text="Lokale controle. Geen bestanden verwijderen en geen gegevens uploaden."
-                       Foreground="#AFC9E5" FontSize="11" TextWrapping="Wrap"
-                       Margin="0,7,0,0"/>
-          </StackPanel>
-        </Border>
-      </StackPanel>
-
-      <Border Grid.Column="1" Margin="18,0,0,0" Background="#0C1E32"
-              BorderBrush="#1D4B78" BorderThickness="1" CornerRadius="13" Padding="21">
+      <Border Grid.Column="1" Background="#0D1727" CornerRadius="14" BorderBrush="#1A3557" BorderThickness="1" Margin="14,0,0,0" Padding="20">
         <Grid>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-          </Grid.RowDefinitions>
-          <StackPanel>
-            <TextBlock x:Name="PageTitle" Text="TraceX Dashboard"
-                       FontSize="24" FontWeight="SemiBold"/>
-            <TextBlock x:Name="PageSub"
-                       Text="Systeemoverzicht en scanstatus."
-                       Foreground="#BBD4F1" Margin="0,7,0,16"
-                       TextWrapping="Wrap"/>
-          </StackPanel>
-          <TextBox x:Name="Output" Grid.Row="1" IsReadOnly="True"
-                   TextWrapping="Wrap" AcceptsReturn="True"
-                   FontFamily="Consolas" FontSize="13"
-                   Background="#071525" Foreground="#E0EEFF"
-                   BorderBrush="#193E65" Padding="15"
-                   VerticalScrollBarVisibility="Auto"/>
-          <DockPanel Grid.Row="2" Margin="0,12,0,0">
-            <TextBlock x:Name="Status" Text="STATUS  •  READY"
-                       Foreground="#79BFFF" FontWeight="Bold"
-                       VerticalAlignment="Center"/>
-            <Button x:Name="RefreshBtn" Content="Refresh scan"
-                    Style="{StaticResource ActionButton}" DockPanel.Dock="Right"/>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <DockPanel Grid.Row="0">
+            <StackPanel>
+              <TextBlock x:Name="CategoryTitle" Text="Kies een categorie" FontSize="24" FontWeight="Bold"/>
+              <TextBlock x:Name="CategoryDescription" Text="Selecteer links een categorie om de tools te bekijken." Foreground="#8FA7C8" Margin="0,5,0,0"/>
+            </StackPanel>
+            <Button x:Name="SourceButton" Content="Bron openen ↗" Width="125" Height="36" DockPanel.Dock="Right" VerticalAlignment="Center"/>
           </DockPanel>
+          <Separator Grid.Row="1" Background="#203A5C" Margin="0,16,0,12"/>
+          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="ToolList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Background="#101E32" BorderBrush="#1D3C61" BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,0,10">
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="#FFFFFF"/>
+                        <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#91A9C9" TextWrapping="Wrap" Margin="0,5,15,0"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" Content="Open in PowerShell" Tag="{Binding Command}" Padding="14,8" VerticalAlignment="Center"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <TextBlock Grid.Row="3" Text="TraceX voert alleen ingebouwde, lokale diagnoseopdrachten uit. Externe scripts worden niet automatisch uitgevoerd." Foreground="#7189A9" FontSize="11" Margin="0,12,0,0" TextWrapping="Wrap"/>
         </Grid>
       </Border>
     </Grid>
-
-    <DockPanel Grid.Row="2" Margin="0,15,0,0">
-      <TextBlock Text="TraceX  |  Personal local diagnostics"
-                 Foreground="#6687A9" FontSize="10"/>
-      <TextBlock Text="BLUE / WHITE EDITION" Foreground="#6687A9"
-                 FontSize="10" HorizontalAlignment="Right"/>
+    <DockPanel Grid.Row="2">
+      <TextBlock Text="TraceX • Blue / White Edition" Foreground="#587393" FontSize="11" VerticalAlignment="Center"/>
+      <TextBlock Text="Read-only mode" Foreground="#69B7FF" FontSize="11" HorizontalAlignment="Right" DockPanel.Dock="Right" VerticalAlignment="Center"/>
     </DockPanel>
   </Grid>
 </Window>
 "@
 
-try {
-    $reader = New-Object System.Xml.XmlNodeReader $xaml
-    $window = [Windows.Markup.XamlReader]::Load($reader)
+$reader = New-Object System.Xml.XmlNodeReader $xaml
+$Window = [Windows.Markup.XamlReader]::Load($reader)
+$CategoryList = $Window.FindName('CategoryList')
+$ToolList = $Window.FindName('ToolList')
+$CategoryTitle = $Window.FindName('CategoryTitle')
+$CategoryDescription = $Window.FindName('CategoryDescription')
+$SearchBox = $Window.FindName('SearchBox')
+$SourceButton = $Window.FindName('SourceButton')
+$LogoX = $Window.FindName('LogoX')
+
+foreach ($cat in $Categories) {
+    [void]$CategoryList.Items.Add($cat.Name)
 }
-catch {
-    Write-Host "TraceX kon het venster niet laden:" -ForegroundColor Red
-    Write-Host $_.Exception.Message -ForegroundColor Red
-    Write-Host "Controleer of Windows PowerShell 5.1 wordt gebruikt." -ForegroundColor Yellow
-    Read-Host "Druk op Enter om af te sluiten"
-    exit 1
+$CategoryList.SelectedIndex = 0
+
+function Update-Tools {
+    $selected = [string]$CategoryList.SelectedItem
+    $cat = $Categories | Where-Object Name -eq $selected | Select-Object -First 1
+    if (-not $cat) { return }
+    $CategoryTitle.Text = $cat.Name
+    $CategoryDescription.Text = $cat.Desc
+    $SourceButton.Tag = $cat.Source
+    $query = [string]$SearchBox.Text
+    $items = @($Tools | Where-Object { $_.Category -eq $selected -and ($_.Name -like "*$query*" -or $_.Description -like "*$query*") })
+    $ToolList.ItemsSource = $null
+    $ToolList.ItemsSource = $items
 }
 
-$names = @(
-    "XRotation", "PageTitle", "PageSub", "Output", "Status",
-    "DashBtn", "SystemBtn", "ProcBtn", "MinecraftBtn",
-    "ScanBtn", "ExitBtn", "RefreshBtn"
-)
-$ui = @{}
-foreach ($name in $names) {
-    $ui[$name] = $window.FindName($name)
-}
-
-# Subtle, continuous X animation.
-$rotation = New-Object System.Windows.Media.Animation.DoubleAnimation
-$rotation.From = -9
-$rotation.To = 9
-$rotation.Duration = [TimeSpan]::FromSeconds(2.4)
-$rotation.AutoReverse = $true
-$rotation.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-$ui.XRotation.BeginAnimation(
-    [Windows.Media.RotateTransform]::AngleProperty, $rotation
-)
-
-# Soft blue glow pulse around the X logo.
-$glow = New-Object System.Windows.Media.Animation.DoubleAnimation
-$glow.From = 0.35
-$glow.To = 1.0
-$glow.Duration = [TimeSpan]::FromSeconds(1.8)
-$glow.AutoReverse = $true
-$glow.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-$ui.LogoX.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $glow)
-
-function Get-TraceXScan {
-    $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
-    $processes = @(Get-Process -ErrorAction SilentlyContinue |
-        Sort-Object ProcessName)
-    $java = @(Get-Process -Name java, javaw -ErrorAction SilentlyContinue)
-    $minecraftPath = Join-Path $env:APPDATA ".minecraft"
-
-    [PSCustomObject]@{
-        Computer = $env:COMPUTERNAME
-        User = $env:USERNAME
-        OS = if ($os) { $os.Caption } else { "Niet beschikbaar" }
-        Boot = if ($os) { $os.LastBootUpTime } else { "Niet beschikbaar" }
-        ScanTime = Get-Date
-        Processes = $processes
-        JavaCount = $java.Count
-        MinecraftPath = $minecraftPath
-        MinecraftFound = Test-Path -LiteralPath $minecraftPath
+$CategoryList.Add_SelectionChanged({ Update-Tools })
+$SearchBox.Add_TextChanged({ Update-Tools })
+$SourceButton.Add_Click({
+    $url = [string]$SourceButton.Tag
+    if ($url -match '^https://') { Start-Process $url }
+})
+$Window.AddHandler([System.Windows.Controls.Button]::ClickEvent, [System.Windows.RoutedEventHandler]{
+    param($sender, $eventArgs)
+    $button = $eventArgs.OriginalSource
+    if ($button -is [System.Windows.Controls.Button] -and $button.Tag -is [string] -and $button.Tag.Length -gt 0) {
+        $command = [string]$button.Tag
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+        $args = "-NoLogo -NoProfile -NoExit -EncodedCommand $encoded"
+        Start-Process -FilePath 'powershell.exe' -ArgumentList $args -WindowStyle Normal
+        $eventArgs.Handled = $true
     }
-}
-
-$script:scanData = Get-TraceXScan
-
-function Show-TraceXPage {
-    param(
-        [string]$Title,
-        [string]$Subtitle,
-        [string]$Content
-    )
-    $ui.PageTitle.Text = $Title
-    $ui.PageSub.Text = $Subtitle
-    $ui.Output.Text = $Content
-    $ui.Status.Text = "STATUS  •  READY"
-}
-
-function Show-Dashboard {
-    if (-not $script:scanData) { $script:scanData = Get-TraceXScan }
-    $d = $script:scanData
-    $mcStatus = if ($d.MinecraftFound) { "Gevonden" } else { "Niet gevonden" }
-
-    $content = @"
-==================== TRACEX / OVERVIEW ====================
-
-PC-NAAM:             $($d.Computer)
-GEBRUIKER:           $($d.User)
-WINDOWS:             $($d.OS)
-LAATSTE OPSTART:     $($d.Boot)
-SCAN TIJD:           $($d.ScanTime)
-
-======================= SCAN RESULT ========================
-
-ACTIEVE PROCESSEN:   $($d.Processes.Count)
-JAVA PROCESSEN:      $($d.JavaCount)
-MINECRAFT MAP:       $mcStatus
-
-[OK] Alleen lokale, read-only informatie.
-============================================================
-"@
-    Show-TraceXPage "TraceX Dashboard" "Systeemoverzicht en scanstatus." $content
-}
-
-function Show-System {
-    if (-not $script:scanData) { $script:scanData = Get-TraceXScan }
-    $d = $script:scanData
-    $content = @"
-==================== SYSTEM INFORMATION ===================
-
-PC-NAAM:             $($d.Computer)
-GEBRUIKER:           $($d.User)
-WINDOWS:             $($d.OS)
-LAATSTE OPSTART:     $($d.Boot)
-SCAN TIJD:           $($d.ScanTime)
-
-TraceX heeft geen systeeminstellingen aangepast.
-============================================================
-"@
-    Show-TraceXPage "Systeeminformatie" "Lokale Windows- en gebruikersgegevens." $content
-}
-
-function Show-Processes {
-    if (-not $script:scanData) { $script:scanData = Get-TraceXScan }
-    $lines = $script:scanData.Processes |
-        Select-Object -First 100 ProcessName, Id |
-        Format-Table -AutoSize | Out-String
-
-    $content = @"
-====================== RUNNING PROCESSES ==================
-
-Java-processen actief: $($script:scanData.JavaCount)
-
-$lines
-Maximaal 100 processen worden weergegeven.
-============================================================
-"@
-    Show-TraceXPage "Draaiende processen" "Naam en PID van lokale processen." $content
-}
-
-function Show-Minecraft {
-    if (-not $script:scanData) { $script:scanData = Get-TraceXScan }
-    $status = if ($script:scanData.MinecraftFound) {
-        "Map gevonden"
-    } else {
-        "Map niet gevonden"
-    }
-    $content = @"
-======================== MINECRAFT ========================
-
-STANDAARD MAP:
-$($script:scanData.MinecraftPath)
-
-STATUS: $status
-
-TraceX controleert alleen of deze map bestaat.
-Er worden geen Minecraft-bestanden geopend of gewijzigd.
-============================================================
-"@
-    Show-TraceXPage "Minecraft" "Controle van de standaard Minecraft-map." $content
-}
-
-function Invoke-TraceXScan {
-    $ui.Status.Text = "STATUS  •  SCANNING..."
-    $window.Dispatcher.Invoke(
-        [Action]{},
-        [Windows.Threading.DispatcherPriority]::Background
-    )
-    $script:scanData = Get-TraceXScan
-    Show-Dashboard
-    $ui.Status.Text = "STATUS  •  SCAN COMPLETE"
-}
-
-$ui.DashBtn.Add_Click({ Show-Dashboard })
-$ui.SystemBtn.Add_Click({ Show-System })
-$ui.ProcBtn.Add_Click({ Show-Processes })
-$ui.MinecraftBtn.Add_Click({ Show-Minecraft })
-$ui.ScanBtn.Add_Click({ Invoke-TraceXScan })
-$ui.RefreshBtn.Add_Click({ Invoke-TraceXScan })
-$ui.ExitBtn.Add_Click({ $window.Close() })
-
-Show-Dashboard
-[void]$window.ShowDialog()
+})
+$Window.FindName('RefreshButton').Add_Click({ Update-Tools })
+$Window.FindName('FolderButton').Add_Click({ Start-Process explorer.exe $Root })
+Update-Tools
+$spin = New-Object System.Windows.Media.Animation.DoubleAnimation
+$spin.From = -8
+$spin.To = 8
+$spin.Duration = [TimeSpan]::FromSeconds(2.4)
+$spin.AutoReverse = $true
+$spin.RepeatBehavior = [System.Windows.Media.Animation.RepeatBehavior]::Forever
+$LogoX.RenderTransform.BeginAnimation([System.Windows.Media.RotateTransform]::AngleProperty, $spin)
+[void]$Window.ShowDialog()
