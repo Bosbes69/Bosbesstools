@@ -159,9 +159,17 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 </Window>
 "@
 
-$window = [Windows.Markup.XamlReader]::Load(
-    (New-Object System.Xml.XmlNodeReader $xaml)
-)
+try {
+    $reader = New-Object System.Xml.XmlNodeReader $xaml
+    $window = [Windows.Markup.XamlReader]::Load($reader)
+}
+catch {
+    Write-Host "TraceX kon het venster niet laden:" -ForegroundColor Red
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    Write-Host "Controleer of Windows PowerShell 5.1 wordt gebruikt." -ForegroundColor Yellow
+    Read-Host "Druk op Enter om af te sluiten"
+    exit 1
+}
 
 $names = @(
     "XRotation", "PageTitle", "PageSub", "Output", "Status",
