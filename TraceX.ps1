@@ -78,7 +78,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
         <StackPanel VerticalAlignment="Center">
           <TextBlock Text="TraceX" FontSize="30" FontWeight="Bold"/>
           <TextBlock Text="SCREENSHARE SCANNER  /  VERSION 1.0"
-                     FontSize="10" Foreground="#79BFFF" CharacterSpacing="90"/>
+                     FontSize="10" Foreground="#79BFFF"/>
         </StackPanel>
       </StackPanel>
       <Border DockPanel.Dock="Right" Background="#102A46" BorderBrush="#267FEA"
@@ -191,7 +191,7 @@ $glow.To = 1.0
 $glow.Duration = [TimeSpan]::FromSeconds(1.8)
 $glow.AutoReverse = $true
 $glow.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-$ui.LogoX.BeginAnimation([Windows.UIElement]::OpacityProperty, $glow)
+$ui.LogoX.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $glow)
 
 function Get-TraceXScan {
     $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
