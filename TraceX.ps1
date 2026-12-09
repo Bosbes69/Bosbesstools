@@ -1,101 +1,169 @@
-script = r'''# TraceX - Blue/White PowerShell Menu
-# Run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\TraceX.ps1
+script = r'''# TraceX - standalone Windows launcher (blue/white)
+# Save as TraceX.ps1, then run:
+# powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\TraceX.ps1
+
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 [xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="TraceX" Height="520" Width="760" WindowStartupLocation="CenterScreen"
-        Background="#080F1D" Foreground="#F4F8FF" ResizeMode="CanMinimize">
+        Title="TraceX" Height="620" Width="900" MinHeight="560" MinWidth="800"
+        WindowStartupLocation="CenterScreen" Background="#07111F" Foreground="#F3F8FF">
   <Window.Resources>
-    <Style x:Key="MenuButton" TargetType="Button">
-      <Setter Property="Background" Value="#102744"/>
-      <Setter Property="Foreground" Value="#F4F8FF"/>
-      <Setter Property="BorderBrush" Value="#287BFF"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Padding" Value="18,12"/>
-      <Setter Property="FontSize" Value="15"/>
-      <Setter Property="Margin" Value="0,7,0,0"/>
-      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Style x:Key="NavButton" TargetType="Button">
+      <Setter Property="Background" Value="#102640"/><Setter Property="Foreground" Value="#EAF4FF"/>
+      <Setter Property="BorderBrush" Value="#247BEE"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="14,11"/><Setter Property="Margin" Value="0,5,0,0"/>
+      <Setter Property="FontSize" Value="14"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
+    <Style x:Key="ActionButton" TargetType="Button">
+      <Setter Property="Background" Value="#12365C"/><Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderBrush" Value="#398FFF"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="14,12"/><Setter Property="Margin" Value="6"/>
+      <Setter Property="FontSize" Value="13"/><Setter Property="Cursor" Value="Hand"/>
+    </Style>
   </Window.Resources>
-  <Grid Margin="28">
+  <Grid Margin="24">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,22">
-      <TextBlock x:Name="Logo" Text="X" FontSize="54" FontWeight="Bold" Foreground="#4EA1FF" Width="82"
-                 VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
-        <TextBlock.RenderTransform><RotateTransform x:Name="LogoRotation" Angle="0"/></TextBlock.RenderTransform>
-      </TextBlock>
-      <StackPanel VerticalAlignment="Center">
-        <TextBlock Text="TraceX" FontSize="30" FontWeight="Bold" Foreground="White"/>
-        <TextBlock Text="BLUE • WHITE  /  LOCAL TOOL MENU" FontSize="11" Foreground="#79B8FF" />
-      </StackPanel>
-    </StackPanel>
-    <Grid Grid.Row="1">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <StackPanel Grid.Column="0">
-        <TextBlock Text="NAVIGATION" Foreground="#79B8FF" FontSize="11" Margin="0,0,0,8"/>
-        <Button x:Name="HomeBtn" Style="{StaticResource MenuButton}" Content="⌂   Dashboard"/>
-        <Button x:Name="SystemBtn" Style="{StaticResource MenuButton}" Content="▣   System overview"/>
-        <Button x:Name="LogsBtn" Style="{StaticResource MenuButton}" Content="▤   Event Viewer"/>
-        <Button x:Name="TerminalBtn" Style="{StaticResource MenuButton}" Content="›_   PowerShell"/>
-        <Button x:Name="ExitBtn" Style="{StaticResource MenuButton}" Content="×   Exit"/>
-      </StackPanel>
-      <Border Grid.Column="1" Margin="22,0,0,0" Background="#0D1B30" BorderBrush="#1E4F87" BorderThickness="1" CornerRadius="12" Padding="24">
-        <StackPanel>
-          <TextBlock x:Name="PanelTitle" Text="Welcome to TraceX" FontSize="24" FontWeight="SemiBold"/>
-          <TextBlock x:Name="PanelBody" TextWrapping="Wrap" Margin="0,14,0,0" FontSize="14" Foreground="#BBD4F4"
-                     Text="Select an option from the navigation. TraceX runs local Windows utilities and does not download or execute remote scripts."/>
-          <Border Background="#102744" CornerRadius="8" Padding="12" Margin="0,26,0,0">
-            <TextBlock Text="STATUS  •  READY" Foreground="#6DB2FF" FontSize="12" FontWeight="Bold"/>
-          </Border>
+    <DockPanel Grid.Row="0" Margin="0,0,0,18">
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+        <TextBlock x:Name="Logo" Text="X" FontSize="50" FontWeight="Bold" Foreground="#55A5FF" Width="72"
+                   RenderTransformOrigin="0.5,0.5">
+          <TextBlock.RenderTransform><RotateTransform x:Name="LogoRotate"/></TextBlock.RenderTransform>
+        </TextBlock>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="TraceX" FontSize="29" FontWeight="Bold"/>
+          <TextBlock Text="PERSONAL WINDOWS TOOL HUB" FontSize="11" Foreground="#78B8FF"/>
         </StackPanel>
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Right" Text="LOCAL • USER-CONTROLLED" Foreground="#74B8FF"
+                 VerticalAlignment="Center" HorizontalAlignment="Right"/>
+    </DockPanel>
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="205"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Text="MENU" Foreground="#79B9FF" FontSize="11" Margin="0,0,0,5"/>
+        <Button x:Name="Dashboard" Style="{StaticResource NavButton}" Content="⌂  Dashboard"/>
+        <Button x:Name="Apps" Style="{StaticResource NavButton}" Content="▦  Apps &amp; Programs"/>
+        <Button x:Name="Windows" Style="{StaticResource NavButton}" Content="⚙  Windows tools"/>
+        <Button x:Name="Network" Style="{StaticResource NavButton}" Content="⌁  Network"/>
+        <Button x:Name="Share" Style="{StaticResource NavButton}" Content="▣  Screen sharing"/>
+        <Button x:Name="Settings" Style="{StaticResource NavButton}" Content="☷  About / Settings"/>
+      </StackPanel>
+      <Border Grid.Column="1" Margin="20,0,0,0" Background="#0C1C30" BorderBrush="#1D4B7D"
+              BorderThickness="1" CornerRadius="14" Padding="22">
+        <Grid>
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <StackPanel>
+            <TextBlock x:Name="Heading" Text="TraceX Dashboard" FontSize="24" FontWeight="SemiBold"/>
+            <TextBlock x:Name="Description" Text="Choose a category on the left. TraceX opens tools locally when you click them."
+                       Foreground="#BBD4F1" TextWrapping="Wrap" Margin="0,9,0,15"/>
+          </StackPanel>
+          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <WrapPanel x:Name="Actions" />
+          </ScrollViewer>
+          <Border Grid.Row="2" Background="#102943" CornerRadius="8" Padding="10" Margin="0,12,0,0">
+            <TextBlock x:Name="Status" Text="STATUS  •  READY" Foreground="#75B9FF" FontWeight="Bold" FontSize="12"/>
+          </Border>
+        </Grid>
       </Border>
     </Grid>
-    <TextBlock Grid.Row="2" Text="TraceX  |  Independent interface  |  v1.0" Foreground="#5F82AA" FontSize="11" Margin="0,20,0,0"/>
+    <TextBlock Grid.Row="2" Text="TraceX v1.0  |  Independent local launcher" Foreground="#56799F" FontSize="11" Margin="0,15,0,0"/>
   </Grid>
 </Window>
 "@
 
-$reader = New-Object System.Xml.XmlNodeReader $xaml
-$window = [Windows.Markup.XamlReader]::Load($reader)
-foreach ($name in @("LogoRotation","PanelTitle","PanelBody","HomeBtn","SystemBtn","LogsBtn","TerminalBtn","ExitBtn")) {
-  Set-Variable -Name $name -Value $window.FindName($name)
+$window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
+$names = @("LogoRotate","Heading","Description","Actions","Status","Dashboard","Apps","Windows","Network","Share","Settings")
+$ui = @{}
+foreach ($n in $names) { $ui[$n] = $window.FindName($n) }
+
+# Calm, looping logo animation
+$anim = New-Object System.Windows.Media.Animation.DoubleAnimation
+$anim.From = -6; $anim.To = 6
+$anim.Duration = [TimeSpan]::FromSeconds(2.4)
+$anim.AutoReverse = $true
+$anim.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+$ui.LogoRotate.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $anim)
+
+function Set-TraceXPage([string]$title, [string]$description, [array]$items) {
+    $ui.Heading.Text = $title
+    $ui.Description.Text = $description
+    $ui.Actions.Children.Clear()
+    foreach ($item in $items) {
+        $button = New-Object System.Windows.Controls.Button
+        $button.Content = $item.Label
+        $button.Style = $window.FindResource("ActionButton")
+        $button.Width = 190
+        $button.Height = 62
+        $target = $item.Target
+        $args = $item.Args
+        $button.Add_Click({
+            try {
+                if ($target -eq "url") { Start-Process $args }
+                elseif ($target -eq "shell") { Start-Process "explorer.exe" -ArgumentList $args }
+                elseif ($target -eq "cmd") { Start-Process "cmd.exe" -ArgumentList "/k $args" }
+                elseif ($target -eq "powershell") { Start-Process "powershell.exe" -ArgumentList "-NoProfile" }
+                elseif ($target -eq "quickassist") { Start-Process "quickassist.exe" }
+                $ui.Status.Text = "STATUS  •  OPENED: $($item.Label)"
+            } catch {
+                $ui.Status.Text = "STATUS  •  COULD NOT OPEN: $($item.Label)"
+                [System.Windows.MessageBox]::Show("Windows kon dit onderdeel niet openen.`n$($_.Exception.Message)","TraceX")
+            }
+        }.GetNewClosure())
+        $ui.Actions.Children.Add($button) | Out-Null
+    }
+    $ui.Status.Text = "STATUS  •  READY"
 }
 
-# Subtle, looping X animation
-$spin = New-Object System.Windows.Media.Animation.DoubleAnimation
-$spin.From = -7; $spin.To = 7
-$spin.Duration = [TimeSpan]::FromSeconds(2.2)
-$spin.AutoReverse = $true
-$spin.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-$LogoRotation.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $spin)
+$dashboardItems = @(
+ @{Label="Notepad";Target="shell";Args="notepad.exe"},
+ @{Label="Task Manager";Target="shell";Args="taskmgr.exe"},
+ @{Label="File Explorer";Target="shell";Args="."},
+ @{Label="Calculator";Target="shell";Args="calc.exe"},
+ @{Label="Paint";Target="shell";Args="mspaint.exe"}
+)
+$appItems = @(
+ @{Label="Discord (website)";Target="url";Args="https://discord.com/app"},
+ @{Label="GitHub";Target="url";Args="https://github.com"},
+ @{Label="YouTube";Target="url";Args="https://youtube.com"},
+ @{Label="Notepad";Target="shell";Args="notepad.exe"},
+ @{Label="PowerShell";Target="powershell";Args=""}
+)
+$winItems = @(
+ @{Label="System Information";Target="shell";Args="msinfo32.exe"},
+ @{Label="Event Viewer";Target="shell";Args="eventvwr.msc"},
+ @{Label="Device Manager";Target="shell";Args="devmgmt.msc"},
+ @{Label="Services";Target="shell";Args="services.msc"},
+ @{Label="Control Panel";Target="shell";Args="control.exe"},
+ @{Label="Settings";Target="shell";Args="ms-settings:"}
+)
+$networkItems = @(
+ @{Label="Show IP configuration";Target="cmd";Args="ipconfig"},
+ @{Label="DNS cache (view)";Target="cmd";Args="ipconfig /displaydns"},
+ @{Label="Network connections";Target="shell";Args="ncpa.cpl"},
+ @{Label="Windows Firewall";Target="shell";Args="wf.msc"}
+)
+$shareItems = @(
+ @{Label="Open Quick Assist";Target="quickassist";Args=""},
+ @{Label="Screen sharing info";Target="url";Args="https://support.microsoft.com/windows"}
+)
+$settingsItems = @(
+ @{Label="TraceX information";Target="url";Args="https://learn.microsoft.com/powershell/"},
+ @{Label="Open this script folder";Target="shell";Args="."}
+)
 
-$HomeBtn.Add_Click({
-  $PanelTitle.Text = "Welcome to TraceX"
-  $PanelBody.Text = "Your custom blue-and-white menu is ready. Choose a local Windows utility from the left."
-})
-$SystemBtn.Add_Click({
-  $PanelTitle.Text = "System overview"
-  $PanelBody.Text = "Opening Windows system information (msinfo32)."
-  Start-Process "msinfo32.exe"
-})
-$LogsBtn.Add_Click({
-  $PanelTitle.Text = "Event Viewer"
-  $PanelBody.Text = "Opening the built-in Windows Event Viewer."
-  Start-Process "eventvwr.msc"
-})
-$TerminalBtn.Add_Click({
-  $PanelTitle.Text = "PowerShell"
-  $PanelBody.Text = "Opening a separate PowerShell window."
-  Start-Process "powershell.exe" -ArgumentList "-NoProfile"
-})
-$ExitBtn.Add_Click({ $window.Close() })
+$ui.Dashboard.Add_Click({ Set-TraceXPage "TraceX Dashboard" "Quick access to everyday Windows programs." $dashboardItems })
+$ui.Apps.Add_Click({ Set-TraceXPage "Apps & Programs" "Launch common apps and trusted websites." $appItems })
+$ui.Windows.Add_Click({ Set-TraceXPage "Windows tools" "Built-in Windows administration utilities." $winItems })
+$ui.Network.Add_Click({ Set-TraceXPage "Network" "View local network information and Windows network settings." $networkItems })
+$ui.Share.Add_Click({ Set-TraceXPage "Screen sharing" "Use Windows Quick Assist for visible, consent-based assistance. TraceX does not secretly capture or transmit your screen." $shareItems })
+$ui.Settings.Add_Click({ Set-TraceXPage "About TraceX" "TraceX is an independent local launcher. Buttons run only when you click them; no remote script is downloaded or auto-executed." $settingsItems })
 
+Set-TraceXPage "TraceX Dashboard" "Quick access to everyday Windows programs." $dashboardItems
 [void]$window.ShowDialog()
 '''
-path = "/mnt/data/TraceX.ps1"
-with open(path, "w", encoding="utf-8-sig") as f:
+with open("/mnt/data/TraceX.ps1", "w", encoding="utf-8-sig") as f:
     f.write(script)
-print(path)
+print("TraceX.ps1 is ready.")
