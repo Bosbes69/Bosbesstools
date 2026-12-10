@@ -11,6 +11,14 @@ if ($PSVersionTable.PSVersion.Major -lt 5) {
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 $script:Tools = @(
+    # CheeseTools project sections: informational only; no offensive actions are implemented.
+    [pscustomobject]@{ Name='CheeseTools Overview'; Category='CheeseTools'; Description='Overview of the project and its purpose. Informational page only.'; Kind='Info'; Target='CheeseTools is a security-research project. Its published components include tools related to code execution and lateral movement. This TraceX tab is documentation only.'; Tag='PROJECT INFO' },
+    [pscustomobject]@{ Name='CheeseExec'; Category='CheeseExec'; Description='High-level overview of the component; no command execution is available here.'; Kind='Info'; Target='CheeseExec is described as a PsExec-like command-execution component. This page is informational only. TraceX does not implement remote execution, service manipulation, or lateral movement.'; Tag='INFO ONLY' },
+    [pscustomobject]@{ Name='CheesePS'; Category='CheesePS'; Description='High-level overview of the PowerShell component; no modules or commands are run.'; Kind='Info'; Target='CheesePS is a PowerShell-based research component. This page does not load modules, download files, execute code, or change security settings.'; Tag='INFO ONLY' },
+    [pscustomobject]@{ Name='TikiService'; Category='TikiService'; Description='Informational section about the service-related project component.'; Kind='Info'; Target='TikiService is a named component associated with the CheeseTools project. This TraceX page is a safe description only; it does not install, create, start, stop, or delete services.'; Tag='INFO ONLY' },
+    [pscustomobject]@{ Name='AmsiBypass'; Category='AmsiBypass'; Description='Learn what the name refers to without changing Windows security.'; Kind='Info'; Target='AmsiBypass refers to security-evasion research involving antimalware scanning. This TraceX page is informational only and does not bypass, disable, patch, or modify security protections.'; Tag='INFO ONLY' },
+
+    # Original TraceX local Windows utilities and trusted project pages.
     [pscustomobject]@{ Name='Task Manager'; Category='Windows'; Description='View running apps, processes and performance.'; Kind='App'; Target='taskmgr.exe'; Tag='WINDOWS' },
     [pscustomobject]@{ Name='System Information'; Category='Windows'; Description='View hardware, components and Windows details.'; Kind='App'; Target='msinfo32.exe'; Tag='WINDOWS' },
     [pscustomobject]@{ Name='Device Manager'; Category='Windows'; Description='View devices and their driver status.'; Kind='App'; Target='devmgmt.msc'; Tag='WINDOWS' },
@@ -21,33 +29,10 @@ $script:Tools = @(
     [pscustomobject]@{ Name='Reliability Monitor'; Category='Diagnostics'; Description='Review Windows stability and error history.'; Kind='Command'; Target='perfmon.exe'; Arguments='/rel'; Tag='DIAGNOSTICS' },
     [pscustomobject]@{ Name='Everything'; Category='Downloads'; Description='Official website for the fast file-name search tool.'; Kind='Web'; Target='https://www.voidtools.com/downloads/'; Tag='OFFICIAL WEBSITE' },
     [pscustomobject]@{ Name='System Informer'; Category='Downloads'; Description='Official project page for a system monitoring utility.'; Kind='Web'; Target='https://systeminformer.com/'; Tag='OFFICIAL WEBSITE' },
-    [pscustomobject]@{ Name='Microsoft Sysinternals'; Category='Downloads'; Description='Microsoft collection of Windows troubleshooting utilities.'; Kind='Web'; Target='https://learn.microsoft.com/en-us/sysinternals/'; Tag='MICROSOFT' },
-
-    # Official GitHub projects - opens repository pages; does not run downloaded code.
-    [pscustomobject]@{ Name='Microsoft PowerToys'; Category='GitHub'; Description='Windows productivity utilities and workflow helpers.'; Kind='Web'; Target='https://github.com/microsoft/PowerToys'; Tag='GITHUB' },
-    [pscustomobject]@{ Name='Windows Terminal'; Category='GitHub'; Description='Modern terminal for CMD, PowerShell and other shells.'; Kind='Web'; Target='https://github.com/microsoft/terminal'; Tag='GITHUB' },
-    [pscustomobject]@{ Name='PowerShell'; Category='GitHub'; Description='Official open-source PowerShell project.'; Kind='Web'; Target='https://github.com/PowerShell/PowerShell'; Tag='GITHUB' },
-    [pscustomobject]@{ Name='WinGet CLI'; Category='GitHub'; Description='Windows Package Manager client source repository.'; Kind='Web'; Target='https://github.com/microsoft/winget-cli'; Tag='GITHUB' },
-    [pscustomobject]@{ Name='PSReadLine'; Category='GitHub'; Description='PowerShell command-line editing and history.'; Kind='Web'; Target='https://github.com/PowerShell/PSReadLine'; Tag='GITHUB' },
-    [pscustomobject]@{ Name='Visual Studio Code'; Category='GitHub'; Description='Official source repository for Visual Studio Code.'; Kind='Web'; Target='https://github.com/microsoft/vscode'; Tag='GITHUB' },
-    [pscustomobject]@{ Name='Windows Community Toolkit'; Category='GitHub'; Description='Open-source components for Windows developers.'; Kind='Web'; Target='https://github.com/CommunityToolkit/Windows'; Tag='GITHUB' },
-    [pscustomobject]@{ Name='Sysinternals'; Category='GitHub'; Description='Microsoft Windows troubleshooting and diagnostic tools.'; Kind='Web'; Target='https://github.com/microsoft/Sysinternals'; Tag='GITHUB' },
-
-    # Read-only CMD and PowerShell diagnostics.
-    [pscustomobject]@{ Name='IP Configuration'; Category='CMD & PowerShell'; Description='Show network adapters and IP configuration.'; Kind='CMD'; Target='ipconfig /all'; Tag='CMD' },
-    [pscustomobject]@{ Name='System Information'; Category='CMD & PowerShell'; Description='Display Windows and hardware information.'; Kind='CMD'; Target='systeminfo'; Tag='CMD' },
-    [pscustomobject]@{ Name='Computer Name'; Category='CMD & PowerShell'; Description='Display this computer name.'; Kind='CMD'; Target='hostname'; Tag='CMD' },
-    [pscustomobject]@{ Name='Current User'; Category='CMD & PowerShell'; Description='Display the current Windows account.'; Kind='CMD'; Target='whoami'; Tag='CMD' },
-    [pscustomobject]@{ Name='Running Processes'; Category='CMD & PowerShell'; Description='List currently running processes.'; Kind='CMD'; Target='tasklist'; Tag='CMD' },
-    [pscustomobject]@{ Name='Network Connections'; Category='CMD & PowerShell'; Description='Show active network connections and listening ports.'; Kind='CMD'; Target='netstat -ano'; Tag='CMD' },
-    [pscustomobject]@{ Name='PowerShell System Info'; Category='CMD & PowerShell'; Description='Show Windows product and architecture details.'; Kind='PowerShell'; Target='Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsArchitecture'; Tag='POWERSHELL' },
-    [pscustomobject]@{ Name='Top Processes'; Category='CMD & PowerShell'; Description='List processes by reported CPU time.'; Kind='PowerShell'; Target='Get-Process | Sort-Object CPU -Descending | Select-Object -First 20'; Tag='POWERSHELL' },
-    [pscustomobject]@{ Name='Windows Services'; Category='CMD & PowerShell'; Description='List Windows services and their status.'; Kind='PowerShell'; Target='Get-Service | Sort-Object Status, DisplayName | Format-Table -AutoSize'; Tag='POWERSHELL' },
-    [pscustomobject]@{ Name='Disk Volumes'; Category='CMD & PowerShell'; Description='Show disk volumes and available space.'; Kind='PowerShell'; Target='Get-Volume | Format-Table DriveLetter, FileSystemLabel, SizeRemaining, Size -AutoSize'; Tag='POWERSHELL' },
-    [pscustomobject]@{ Name='Network Adapters'; Category='CMD & PowerShell'; Description='Show network adapters and link status.'; Kind='PowerShell'; Target='Get-NetAdapter | Format-Table Name, Status, LinkSpeed -AutoSize'; Tag='POWERSHELL' }
+    [pscustomobject]@{ Name='Microsoft Sysinternals'; Category='Downloads'; Description='Microsoft collection of Windows troubleshooting utilities.'; Kind='Web'; Target='https://learn.microsoft.com/en-us/sysinternals/'; Tag='MICROSOFT' }
 )
 
-$script:Categories = @('All Tools','Windows','Diagnostics','CMD & PowerShell','GitHub','Downloads')
+$script:Categories = @('All Tools','CheeseTools','CheeseExec','CheesePS','TikiService','AmsiBypass','Windows','Diagnostics','Downloads')
 $script:CurrentCategory = 'All Tools'
 
 [xml]$xaml = @"
@@ -158,7 +143,7 @@ $script:CurrentCategory = 'All Tools'
           <Border Grid.Row="3" Background="#102A43" CornerRadius="9" Padding="11">
             <StackPanel>
               <TextBlock Text="● READY" Foreground="#65DDB4" FontSize="10" FontWeight="Bold"/>
-              <TextBlock Text="Local tools and official links" Foreground="#87A8C6" FontSize="9" Margin="0,5,0,0"/>
+              <TextBlock Text="Local tools and safe project information" Foreground="#87A8C6" FontSize="9" Margin="0,5,0,0"/>
             </StackPanel>
           </Border>
         </Grid>
@@ -173,7 +158,7 @@ $script:CurrentCategory = 'All Tools'
         <Grid Grid.Row="0" Margin="0,0,0,17">
           <StackPanel>
             <TextBlock x:Name="PageTitle" Text="All Tools" FontSize="27" FontWeight="Bold" Foreground="#F2F8FF"/>
-            <TextBlock x:Name="PageSubtitle" Text="Quick access to Windows utilities and trusted project websites."
+            <TextBlock x:Name="PageSubtitle" Text="TraceX dashboard with project information, Windows utilities and diagnostics."
                        Foreground="#83A8C8" FontSize="12" Margin="0,5,0,0"/>
           </StackPanel>
           <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="#102942"
@@ -242,6 +227,15 @@ function Write-TraceLog([string]$Message) {
 function Open-TraceTool($Tool) {
     try {
         switch ($Tool.Kind) {
+            'Info' {
+                [System.Windows.MessageBox]::Show(
+                    [string]$Tool.Target,
+                    [string]$Tool.Name,
+                    [System.Windows.MessageBoxButton]::OK,
+                    [System.Windows.MessageBoxImage]::Information
+                ) | Out-Null
+                Write-TraceLog "Viewed information: $($Tool.Name)"
+            }
             'App' {
                 Start-Process -FilePath $Tool.Target
                 Write-TraceLog "Opened $($Tool.Name)"
@@ -255,19 +249,8 @@ function Open-TraceTool($Tool) {
                 Write-TraceLog "Opened $($Tool.Name)"
             }
             'Web' {
-                Start-Process -FilePath $Tool.Target
-                Write-TraceLog "Opened project website: $($Tool.Name)"
-            }
-            'CMD' {
-                $cmdExe = Join-Path $env:WINDIR 'System32\cmd.exe'
-                Start-Process -FilePath $cmdExe -ArgumentList @('/k', $Tool.Target)
-                Write-TraceLog "Opened CMD diagnostic: $($Tool.Name)"
-            }
-            'PowerShell' {
-                $hostExe = (Get-Process -Id $PID).Path
-                $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes([string]$Tool.Target))
-                Start-Process -FilePath $hostExe -ArgumentList @('-NoLogo','-NoExit','-EncodedCommand',$encodedCommand)
-                Write-TraceLog "Opened PowerShell diagnostic: $($Tool.Name)"
+                Start-Process $Tool.Target
+                Write-TraceLog "Opened official website: $($Tool.Name)"
             }
         }
     }
@@ -324,7 +307,7 @@ function New-ToolCard($Tool) {
 
     $footer = New-Object Windows.Controls.DockPanel
     $button = New-Object Windows.Controls.Button
-    $button.Content = if ($Tool.Kind -eq 'Web') { 'Open GitHub' } elseif ($Tool.Kind -eq 'CMD' -or $Tool.Kind -eq 'PowerShell') { 'Open terminal' } else { 'Open tool' }
+    $button.Content = if ($Tool.Kind -eq 'Web') { 'Open website' } elseif ($Tool.Kind -eq 'Info') { 'Read info' } else { 'Open tool' }
     $button.Style = $Window.FindResource('OpenButton')
     $button.Tag = $Tool
     $button.Add_Click({
@@ -334,7 +317,7 @@ function New-ToolCard($Tool) {
     [void]$footer.Children.Add($button)
 
     $hint = New-Object Windows.Controls.TextBlock
-    $hint.Text = if ($Tool.Kind -eq 'Web') { 'Project page' } elseif ($Tool.Kind -eq 'CMD') { 'CMD window' } elseif ($Tool.Kind -eq 'PowerShell') { 'PowerShell window' } else { 'Windows utility' }
+    $hint.Text = if ($Tool.Kind -eq 'Web') { 'Official source' } elseif ($Tool.Kind -eq 'Info') { 'Documentation only' } else { 'Windows utility' }
     $hint.Foreground = '#668EAF'
     $hint.FontSize = 9
     $hint.VerticalAlignment = 'Center'
@@ -384,12 +367,15 @@ function Set-Category([string]$Category) {
     $script:CurrentCategory = $Category
     $PageTitle.Text = $Category
     $PageSubtitle.Text = switch ($Category) {
-        'All Tools' { 'Quick access to Windows utilities and trusted project websites.' }
+        'All Tools' { 'TraceX layout with CheeseTools project information and original Windows utilities.' }
+        'CheeseTools' { 'Project overview. These pages are informational only.' }
+        'CheeseExec' { 'Component overview only; no remote commands or service actions.' }
+        'CheesePS' { 'Component overview only; no code or modules are executed.' }
+        'TikiService' { 'Component overview only; no Windows services are changed.' }
+        'AmsiBypass' { 'Security research overview only; Windows protections remain unchanged.' }
         'Windows' { 'Built-in Windows tools for everyday system checks.' }
         'Diagnostics' { 'View system information and troubleshoot Windows.' }
-        'CMD & PowerShell' { 'Open read-only Windows diagnostics in a separate terminal.' }
-        'GitHub' { 'Browse official open-source Windows projects on GitHub.' }
-        'Downloads' { 'Open official project websites. Review downloads before installing.' }
+        'Downloads' { 'Open trusted utility websites. Review downloads before installing.' }
     }
     Render-Tools
 }
@@ -398,10 +384,13 @@ foreach ($category in $script:Categories) {
     $navButton = New-Object Windows.Controls.Button
     $navButton.Content = switch ($category) {
         'All Tools' { '▦   All Tools' }
+        'CheeseTools' { '▣   CheeseTools' }
+        'CheeseExec' { '›   CheeseExec' }
+        'CheesePS' { '›   CheesePS' }
+        'TikiService' { '›   TikiService' }
+        'AmsiBypass' { '›   AmsiBypass' }
         'Windows' { '▣   Windows' }
         'Diagnostics' { '⌁   Diagnostics' }
-        'CMD & PowerShell' { '>_   CMD & PowerShell' }
-        'GitHub' { '⌘   GitHub Projects' }
         'Downloads' { '⇩   Downloads' }
     }
     $navButton.Style = $Window.FindResource('NavButton')
@@ -418,8 +407,8 @@ $Window.FindName('ClearButton').Add_Click({ $SearchBox.Clear() })
 
 $Window.Add_ContentRendered({
     Write-TraceLog "TraceX ready. $($script:Tools.Count) tools loaded."
-    Write-TraceLog "This menu opens Windows utilities, read-only terminal diagnostics and official project pages."
-    Write-TraceLog "Review third-party code before downloading or running it."
+    Write-TraceLog "Informational project pages do not execute CheeseTools components."
+    Write-TraceLog "Use tools only on your own device or with permission."
     Render-Tools
 })
 
